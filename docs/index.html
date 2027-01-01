@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>The Kitchen Archive</title>
+    <meta name="description" content="The Kitchen Archive — a warm editorial recipe archive for Ghost.">
+    <link rel="stylesheet" href="assets/theme.css?v=1">
+    <style>
+        :root {
+            --bg-color: #F4F1EA;
+        }
+    </style>
+</head>
+<body class="home-template">
+<header>
+        <div class="brand-group">
+            <h1><a href="./">The Kitchen Archive</a></h1>
+                <div class="meta-tag">EST. 2025 // VOL. II</div>
+        </div>
+        <div class="controls">
+            <button class="nav-trigger" type="button" data-open-search>Search</button>
+            <button class="nav-trigger" type="button" data-open-index>Index</button>
+        </div>
+    </header>
+
+    <div id="search-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" aria-hidden="true">
+    <button class="modal-close" type="button" data-close-modals>[ CLOSE ]</button>
+    <h2 class="for-screen-reader" id="search-modal-title">Search Archives</h2>
+    <input type="text" id="search-input" class="search-input" placeholder="Search Archives..." autocomplete="off" spellcheck="false" aria-label="Search Archives">
+    <div id="search-results" class="results-container" role="list"></div>
+</div>
+
+<div id="index-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="index-modal-title" aria-hidden="true">
+    <button class="modal-close" type="button" data-close-modals>[ CLOSE ]</button>
+    <h2 id="index-modal-title" style="font-family: var(--font-display); margin-bottom: 40px; font-weight: 400;">Full Index</h2>
+    <div id="index-results" class="results-container" role="list"></div>
+</div>
+
+    <nav class="category-tabs" aria-label="Recipe categories">
+                <a class="tab-btn" href="?category=aperitifs-drinks" data-category-tab data-slug="aperitifs-drinks" data-name="Apéritifs &amp; Drinks">Apéritifs &amp; Drinks</a>
+                <a class="tab-btn" href="?category=savory-provisions" data-category-tab data-slug="savory-provisions" data-name="Savory Provisions">Savory Provisions</a>
+                <a class="tab-btn" href="?category=confections-sweets" data-category-tab data-slug="confections-sweets" data-name="Confections &amp; Sweets">Confections &amp; Sweets</a>
+</nav>
+
+                    <div class="marquee-container">
+    <div class="marquee-track" id="marquee-track" data-marquee-track>
+        <a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=smoked-old-fashioned" data-recipe-link data-slug="smoked-old-fashioned">Smoked Old Fashioned</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=rosemary-gin-fizz" data-recipe-link data-slug="rosemary-gin-fizz">Rosemary Gin Fizz</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=spiced-mulled-cider" data-recipe-link data-slug="spiced-mulled-cider">Spiced Mulled Cider</a>
+
+        <a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=smoked-old-fashioned" data-recipe-link data-slug="smoked-old-fashioned">Smoked Old Fashioned</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=rosemary-gin-fizz" data-recipe-link data-slug="rosemary-gin-fizz">Rosemary Gin Fizz</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=spiced-mulled-cider" data-recipe-link data-slug="spiced-mulled-cider">Spiced Mulled Cider</a>
+
+        <a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=smoked-old-fashioned" data-recipe-link data-slug="smoked-old-fashioned">Smoked Old Fashioned</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=rosemary-gin-fizz" data-recipe-link data-slug="rosemary-gin-fizz">Rosemary Gin Fizz</a>
+<a class="marquee-link" href="?category=aperitifs-drinks&amp;recipe=spiced-mulled-cider" data-recipe-link data-slug="spiced-mulled-cider">Spiced Mulled Cider</a>
+
+    </div>
+</div>
+                <main class="viewport" data-archive data-category="aperitifs-drinks" data-category-name="Apéritifs &amp; Drinks">
+                    <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+                </main>
+<script>window.KITCHEN_ARCHIVE_DATA = {"tags":[{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks","url":"?category=aperitifs-drinks","count":{"posts":3}},{"slug":"savory-provisions","name":"Savory Provisions","url":"?category=savory-provisions","count":{"posts":3}},{"slug":"confections-sweets","name":"Confections & Sweets","url":"?category=confections-sweets","count":{"posts":2}}],"posts":[{"slug":"smoked-old-fashioned","title":"Smoked Old Fashioned","url":"?category=aperitifs-drinks&recipe=smoked-old-fashioned","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>2 oz Bourbon Whiskey\u003c/li>\u003cli>1 Sugar Cube\u003c/li>\u003cli>3 Dashes Angostura\u003c/li>\u003cli>Orange Peel\u003c/li>\u003cli>Hickory Smoke\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Place the sugar cube in an Old Fashioned glass. Wet it with bitters and a splash of water. Muddle until dissolved.\u003c/p>\u003cp>Add a large ice cube and pour in the bourbon. Stir gently for 20 seconds to chill and dilute.\u003c/p>\u003cp>Express the oil of an orange peel over the glass and drop it in. If smoking, use a smoking gun with hickory chips and cover for 30 seconds before serving.\u003c/p>","custom_excerpt":"BOURBON / SMOKE","feature_image":"assets/images/smoked-old-fashioned.jpg","feature_image_alt":"Smoked Old Fashioned","tags":[{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks"}],"primary_tag":{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks","url":"?category=aperitifs-drinks"}},{"slug":"rosemary-gin-fizz","title":"Rosemary Gin Fizz","url":"?category=aperitifs-drinks&recipe=rosemary-gin-fizz","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>2 oz Dry Gin\u003c/li>\u003cli>1 oz Lemon Juice\u003c/li>\u003cli>0.5 oz Rosemary Syrup\u003c/li>\u003cli>Egg White\u003c/li>\u003cli>Soda Water\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Combine gin, lemon juice, syrup, and egg white in a shaker without ice. Dry shake vigorously for 15 seconds.\u003c/p>\u003cp>Add ice and shake again until well-chilled. Strain into a highball glass.\u003c/p>\u003cp>Top slowly with soda water to create a foam head. Garnish with a fresh rosemary sprig.\u003c/p>","custom_excerpt":"GIN / HERBAL","feature_image":"assets/images/rosemary-gin-fizz.jpg","feature_image_alt":"Rosemary Gin Fizz","tags":[{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks"}],"primary_tag":{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks","url":"?category=aperitifs-drinks"}},{"slug":"spiced-mulled-cider","title":"Spiced Mulled Cider","url":"?category=aperitifs-drinks&recipe=spiced-mulled-cider","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>1L Apple Cider\u003c/li>\u003cli>2 Cinnamon Sticks\u003c/li>\u003cli>4 Cloves\u003c/li>\u003cli>1 Star Anise\u003c/li>\u003cli>Orange Slices\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Pour cider into a large saucepan over medium heat.\u003c/p>\u003cp>Add cinnamon, cloves, star anise, and orange slices. Bring to a simmer, then reduce heat to low.\u003c/p>\u003cp>Let steep for at least 20 minutes. Serve warm in mugs, garnished with extra cinnamon sticks.\u003c/p>","custom_excerpt":"WARM / SPICED","feature_image":"assets/images/spiced-mulled-cider.jpg","feature_image_alt":"Spiced Mulled Cider","tags":[{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks"}],"primary_tag":{"slug":"aperitifs-drinks","name":"Apéritifs & Drinks","url":"?category=aperitifs-drinks"}},{"slug":"wild-mushroom-risotto","title":"Wild Mushroom Risotto","url":"?category=savory-provisions&recipe=wild-mushroom-risotto","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>300g Arborio Rice\u003c/li>\u003cli>500g Wild Mushrooms\u003c/li>\u003cli>1L Vegetable Stock\u003c/li>\u003cli>1/2 cup White Wine\u003c/li>\u003cli>Parmesan Cheese\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Sauté mushrooms in butter until browned. Set aside.\u003c/p>\u003cp>In the same pan, toast the rice for 2 minutes. Deglaze with white wine.\u003c/p>\u003cp>Add warm stock one ladle at a time, stirring constantly until absorbed. This releases the starch for creaminess.\u003c/p>\u003cp>Stir in the mushrooms, parmesan, and fresh thyme. Serve immediately.\u003c/p>","custom_excerpt":"ITALIAN / EARTHY","feature_image":"assets/images/wild-mushroom-risotto.jpg","feature_image_alt":"Wild Mushroom Risotto","tags":[{"slug":"savory-provisions","name":"Savory Provisions"}],"primary_tag":{"slug":"savory-provisions","name":"Savory Provisions","url":"?category=savory-provisions"}},{"slug":"rustic-heirloom-tart","title":"Rustic Heirloom Tart","url":"?category=savory-provisions&recipe=rustic-heirloom-tart","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>Puff Pastry Sheet\u003c/li>\u003cli>3 Heirloom Tomatoes\u003c/li>\u003cli>Ricotta Cheese\u003c/li>\u003cli>Basil Pesto\u003c/li>\u003cli>Olive Oil\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Preheat oven to 400°F (200°C). Roll out puff pastry on a baking sheet.\u003c/p>\u003cp>Spread a layer of ricotta mixed with pesto over the pastry, leaving a 1-inch border.\u003c/p>\u003cp>Slice tomatoes thinly and arrange them over the cheese. Drizzle with olive oil and salt.\u003c/p>\u003cp>Bake for 25 minutes until pastry is golden and puffed.\u003c/p>","custom_excerpt":"SUMMER / VEG","feature_image":"assets/images/rustic-heirloom-tart.jpg","feature_image_alt":"Rustic Heirloom Tart","tags":[{"slug":"savory-provisions","name":"Savory Provisions"}],"primary_tag":{"slug":"savory-provisions","name":"Savory Provisions","url":"?category=savory-provisions"}},{"slug":"duck-confit","title":"Duck Confit","url":"?category=savory-provisions&recipe=duck-confit","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>4 Duck Legs\u003c/li>\u003cli>Duck Fat\u003c/li>\u003cli>Coarse Salt\u003c/li>\u003cli>Garlic Cloves\u003c/li>\u003cli>Thyme\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Cure the duck legs in salt, garlic, and thyme for 24 hours in the fridge.\u003c/p>\u003cp>Rinse the legs and pat dry. Submerge in melted duck fat in a baking dish.\u003c/p>\u003cp>Slow cook at 225°F (110°C) for 3-4 hours until the meat is tender.\u003c/p>\u003cp>Crisp the skin in a hot pan before serving.\u003c/p>","custom_excerpt":"FRENCH / RICH","feature_image":"assets/images/duck-confit.jpg","feature_image_alt":"Duck Confit","tags":[{"slug":"savory-provisions","name":"Savory Provisions"}],"primary_tag":{"slug":"savory-provisions","name":"Savory Provisions","url":"?category=savory-provisions"}},{"slug":"dark-chocolate-ganache","title":"Dark Chocolate Ganache","url":"?category=confections-sweets&recipe=dark-chocolate-ganache","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>200g 70% Dark Chocolate\u003c/li>\u003cli>200ml Heavy Cream\u003c/li>\u003cli>Sea Salt\u003c/li>\u003cli>Raspberries\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Chop the chocolate finely and place in a heatproof bowl.\u003c/p>\u003cp>Heat the cream until just simmering. Pour over the chocolate and let sit for 5 minutes.\u003c/p>\u003cp>Gently whisk from the center outwards until glossy and emulsified.\u003c/p>\u003cp>Pour into tart shells or ramekins. Chill for 2 hours. Top with sea salt and raspberries.\u003c/p>","custom_excerpt":"DESSERT / DARK","feature_image":"assets/images/dark-chocolate-ganache.jpg","feature_image_alt":"Dark Chocolate Ganache","tags":[{"slug":"confections-sweets","name":"Confections & Sweets"}],"primary_tag":{"slug":"confections-sweets","name":"Confections & Sweets","url":"?category=confections-sweets"}},{"slug":"honey-lavender-cake","title":"Honey Lavender Cake","url":"?category=confections-sweets&recipe=honey-lavender-cake","html":"\u003ch2 id=\"ingredients\">Ingredients\u003c/h2>\u003cul>\u003cli>2 cups Flour\u003c/li>\u003cli>1 cup Sugar\u003c/li>\u003cli>1/2 cup Honey\u003c/li>\u003cli>1 tbsp Dried Lavender\u003c/li>\u003cli>3 Eggs\u003c/li>\u003c/ul>\u003ch2 id=\"preparation\">Preparation\u003c/h2>\u003cp>Infuse the butter with lavender by melting them together, then cooling.\u003c/p>\u003cp>Beat eggs and sugar until pale. Drizzle in the honey and lavender butter.\u003c/p>\u003cp>Fold in dry ingredients gently. Pour into a greased cake tin.\u003c/p>\u003cp>Bake at 350°F (175°C) for 35-40 minutes. Glaze with honey while warm.\u003c/p>","custom_excerpt":"FLORAL / TEA","feature_image":"assets/images/honey-lavender-cake.jpg","feature_image_alt":"Honey Lavender Cake","tags":[{"slug":"confections-sweets","name":"Confections & Sweets"}],"primary_tag":{"slug":"confections-sweets","name":"Confections & Sweets","url":"?category=confections-sweets"}}]};</script>
+<script src="assets/index.js?v=1"></script>
+</body>
+</html>

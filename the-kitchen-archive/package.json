@@ -1,0 +1,62 @@
+{
+    "name": "the-kitchen-archive",
+    "description": "A warm recipe archive for Ghost, ported from the Kitchen Archive recipe-book artifact: category tabs, marquee, inline recipe viewport, search and index.",
+    "version": "0.2.0",
+    "engines": {
+        "ghost": ">=6.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "razodin137",
+        "email": "razodin137@users.noreply.github.com",
+        "url": "https://github.com/razodin137"
+    },
+    "keywords": [
+        "ghost",
+        "ghost-theme",
+        "recipes",
+        "cookbook",
+        "archive"
+    ],
+    "config": {
+        "posts_per_page": 100,
+        "image_sizes": {
+            "xs": {
+                "width": 160
+            },
+            "s": {
+                "width": 320
+            },
+            "m": {
+                "width": 600
+            },
+            "l": {
+                "width": 960
+            },
+            "xl": {
+                "width": 1200
+            },
+            "xxl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "archive_issue": {
+                "type": "text",
+                "default": "EST. 2025 // VOL. II",
+                "description": "Small line under the title — the volume or issue marker."
+            },
+            "category_tags": {
+                "type": "text",
+                "default": "",
+                "description": "Tag slugs for the category tabs, in order. Empty uses all public tags."
+            },
+            "background_color": {
+                "type": "color",
+                "default": "#F4F1EA",
+                "description": "Light page background color. Default: #F4F1EA"
+            }
+        }
+    }
+}

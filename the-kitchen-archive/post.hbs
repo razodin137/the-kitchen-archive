@@ -1,0 +1,18 @@
+{{!< default}}
+{{#post}}
+{{> "archive-tabs"}}
+
+{{#if primary_tag}}
+    {{#get "posts" filter="tag:{{primary_tag.slug}}" order="published_at desc" limit="100"}}
+        {{> "marquee-posts"}}
+    {{/get}}
+{{else}}
+    <div class="marquee-container">
+        <div class="marquee-track" id="marquee-track" data-marquee-track></div>
+    </div>
+{{/if}}
+
+<main class="viewport" data-recipe-page{{#if primary_tag}} data-active-category="{{primary_tag.slug}}"{{/if}}>
+    {{> "recipe"}}
+</main>
+{{/post}}

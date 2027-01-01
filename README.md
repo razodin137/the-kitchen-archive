@@ -1,0 +1,151 @@
+# The Kitchen Archive
+
+A warm, editorial recipe archive theme for Ghost 6, ported directly from the Kitchen Archive recipe-book artifact.
+
+[![Ghost 6](https://img.shields.io/badge/Ghost-6.x-15171a?logo=ghost&logoColor=white)](https://ghost.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-a65d46.svg)](LICENSE)
+[![Theme checks](https://github.com/razodin137/the-kitchen-archive/actions/workflows/ci.yml/badge.svg)](https://github.com/razodin137/the-kitchen-archive/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-a65d46)](https://razodin137.github.io/the-kitchen-archive/)
+
+**[Open the live demo →](https://razodin137.github.io/the-kitchen-archive/)**
+
+| Archive homepage                                                      | Recipe view                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Archive homepage](the-kitchen-archive/screenshots/home-desktop.png) | ![Recipe view](the-kitchen-archive/screenshots/recipe-desktop.png) |
+
+| Chapter view                                                         | Mobile archive                                                     | Mobile recipe                                                       |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| ![Chapter view](the-kitchen-archive/screenshots/chapter-desktop.png) | ![Mobile archive](the-kitchen-archive/screenshots/home-mobile.png) | ![Mobile recipe](the-kitchen-archive/screenshots/recipe-mobile.png) |
+
+## The design
+
+The theme is not an editorial reinterpretation of a recipe site. It keeps the artifact's exact shell:
+
+- A fixed `100vh` bone-paper frame with 40px margins, hairline rules and a single bordered paper viewport.
+- Playfair Display for display, Lora for reading, Courier New for the small meta labels.
+- A terracotta accent (`#a65d46`), warm charcoal ink (`#2b2626`) and paper white (`#fffefc`).
+- A 50px scrolling marquee under the category tabs.
+- A recipe hero capped at 40% of the viewport height, followed by a 1fr / 2fr Ingredients + Preparation grid.
+- Original Search and Full Index overlays, including the italic 3rem search field and slide-up results.
+
+There is no footer, subscribe CTA, off-canvas menu, tab counts, reading-time metadata or dark theme. The page stays the artifact's warm light paper.
+
+## Features
+
+- **Tags are categories.** Public tags become category tabs. Tabs only swap the marquee; they do not auto-open a recipe.
+- **Posts are recipes.** The homepage starts on `Select a recipe from the menu above...`. Clicking a marquee item fades that recipe into the paper viewport after 300 ms and updates the URL to `/?category=<tag>&recipe=<slug>`.
+- **Ghost-native deep links.** Direct visits to `/<slug>/` render the same header, tabs, marquee and viewport with that recipe open. `/tag/<slug>/` renders the same archive shell with that chapter active.
+- **One post body, two columns.** Ghost post content is split at the `Ingredients` and `Preparation` headings. Ingredient lists and preparation paragraphs land in the artifact's columns.
+- **Search and Index.** Search matches recipe names, ingredients, tasting notes and categories. Index is a flat list with `Category // Tasting note` metadata. Both use Ghost's Content API and work on every page. `/` or `⌘K` opens Search; `Esc` closes it.
+- **Server-rendered first screen.** Tabs, the first marquee and direct recipe pages work before JavaScript loads; the bundle takes over category switching, inline recipes, history and modals.
+- **Responsive artifact breakpoint.** Below 800px the margins shrink to 15px, the recipe body stacks to one column and the search field widens to 85%.
+- **Self-hosted fonts.** Playfair Display and Lora are bundled under the SIL Open Font License in `the-kitchen-archive/assets/built/`.
+
+## Live demo and GitHub Pages
+
+The demo at **[razodin137.github.io/the-kitchen-archive](https://razodin137.github.io/the-kitchen-archive/)** is a self-contained static export of the theme:
+
+- `docs/` is the published GitHub Pages site.
+- It uses the same stylesheet and bundled JavaScript as the Ghost theme, with the eight seeded recipes inlined as `window.KITCHEN_ARCHIVE_DATA`.
+- Recipe images, fonts and assets are local to `docs/assets/`.
+- Tabs, marquee loading, Search, Index, deep links and browser history all work without a Ghost server.
+- The deploy workflow is `.github/workflows/pages.yml`. Every push to `main` that changes `docs/` republishes the site.
+
+Regenerate the export against a running Ghost instance with the theme active:
+
+```sh
+node bin/export-pages.mjs
+# or point at another Ghost install
+GHOST_URL=http://localhost:2368/ node bin/export-pages.mjs
+```
+
+## Install in Ghost
+
+1. Download the packaged theme: [`dist/the-kitchen-archive.zip`](dist/the-kitchen-archive.zip), or clone this repo and run `bash bin/package-theme.sh`.
+2. In Ghost Admin, open **Settings → Design & branding → Change theme → Upload theme**, choose the zip and activate it.
+3. Set **Site title** to `The Kitchen Archive`.
+4. Under **Theme settings**, set:
+   - **Archive issue**: `EST. 2025 // VOL. II`
+   - **Category tags**: `aperitifs-drinks,savory-provisions,confections-sweets`
+   - **Background color**: `#F4F1EA`
+5. Create the category tags and one post per recipe. Fill **Custom excerpt** with the tasting note (for example `BOURBON / SMOKE`) and set a **Feature image** for the hero.
+
+If **Category tags** is left empty, every public tag becomes a category tab.
+
+## Content model
+
+| You want                    | Do this                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| a category tab              | a public tag; list its slug in **Category tags**, or leave that setting empty               |
+| a recipe                    | a published post whose **primary tag** is the category                                      |
+| the tasting note            | post **Custom excerpt** in caps, e.g. `BOURBON / SMOKE`                                     |
+| the hero                    | post **Feature image**                                                                      |
+| ingredients and preparation | post body: `<h2>Ingredients</h2>` + bulleted list, then `<h2>Preparation</h2>` + paragraphs |
+| the order inside a category | publish date, newest first                                                                  |
+
+Accepted preparation headings are `Preparation`, `Method`, `Directions` and `Instructions`.
+
+## Theme settings
+
+| Setting            | Type  | Default                | Notes                                                       |
+| ------------------ | ----- | ---------------------- | ----------------------------------------------------------- |
+| `archive_issue`    | text  | `EST. 2025 // VOL. II` | Small meta line under the site title                        |
+| `category_tags`    | text  | empty                  | Comma-separated tag slugs for tabs; empty = all public tags |
+| `background_color` | color | `#F4F1EA`              | Page background color                                       |
+
+## Repository layout
+
+```text
+the-kitchen-archive/        Ghost 6 theme source + packaged theme README and screenshots
+  default.hbs               header, Search/Index modals, body, bundled script
+  index.hbs                 archive homepage
+  post.hbs                  recipe page inside the archive shell
+  tag.hbs                   chapter view inside the archive shell
+  page.hbs                  static page inside the paper viewport
+  author.hbs                author page inside the paper viewport
+  error.hbs                 error page inside the paper viewport
+  partials/                 tabs, marquee, modals and server-rendered recipe skeleton
+  assets/css/screen.css     the artifact-faithful stylesheet
+  assets/js/                api, render, recipe, search, archive, index modules
+  assets/built/             compiled CSS bundle, fonts, font licenses and index.js
+  screenshots/              README preview images
+docs/                       generated GitHub Pages static demo
+bin/bundle.mjs              concatenate assets/js/*.js into assets/built/index.js
+bin/export-pages.mjs        export the live homepage + data into docs/
+bin/package-theme.sh        zip the theme into dist/the-kitchen-archive.zip
+dist/the-kitchen-archive.zip  ready-to-upload Ghost theme package
+the-beautiful-recipe/       original single-page HTML artifact used as the design source
+.github/workflows/         Pages deploy and theme validation workflows
+```
+
+## Development
+
+The theme uses ES modules concatenated into one classic script (Ghost serves only `assets/built/`).
+
+```sh
+node bin/bundle.mjs                    # rebuild assets/built/index.js
+bash bin/package-theme.sh              # rebuild dist/the-kitchen-archive.zip
+node bin/export-pages.mjs              # rebuild docs/ from a running Ghost instance
+node --check the-kitchen-archive/assets/built/index.js
+npx --yes gscan@6.8.0 the-kitchen-archive
+```
+
+When editing `the-kitchen-archive/assets/css/screen.css`, bump the `?v=` query on the import in `the-kitchen-archive/assets/built/screen.css`. When editing any JS module, rerun `node bin/bundle.mjs` and bump the script/stylesheet versions in `the-kitchen-archive/default.hbs`.
+
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → index`.
+
+## Checks
+
+- `node --check the-kitchen-archive/assets/built/index.js` — bundle syntax.
+- `npx --yes gscan@6.8.0 the-kitchen-archive` — Ghost 6 theme compatibility.
+- GitHub Actions runs the same checks on every push and pull request.
+
+## Credits
+
+- Design source: the original `the-beautiful-recipe` HTML artifact in this repo.
+- Fonts: Playfair Display and Lora under the SIL Open Font License; license files ship in `the-kitchen-archive/assets/built/`.
+- Built for [Ghost](https://ghost.org).
+
+## License
+
+[MIT](LICENSE)

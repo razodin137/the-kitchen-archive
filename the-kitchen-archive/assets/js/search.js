@@ -1,0 +1,235 @@
+import { categoryLabel, fetchCategoryTags, fetchPostsForTag, stripHtml } from "./api.js"
+import { renderResultElement } from "./render.js"
+
+/* Search and Full Index modals, populated from the Ghost Content API. */
+export function initSearch() {
+  const searchModal = document.getElementById("search-modal")
+  const indexModal = document.getElementById("index-modal")
+
+  if (!searchModal || !indexModal) {
+    return
+  }
+
+  const searchInput = document.getElementById("search-input")
+  const searchResults = document.getElementById("search-results")
+  const indexResults = document.getElementById("index-results")
+  const state = { posts: [], loaded: false, loading: null, returnFocus: null }
+  let activeModal = null
+
+  async function ensureIndex() {
+    if (state.loaded) {
+      return state.posts
+    }
+
+    if (state.loading) {
+      return state.loading
+    }
+
+    state.loading = (async () => {
+      const tags = await fetchCategoryTags()
+      const posts = []
+      const seen = new Set()
+
+      for (const tag of tags) {
+        const tagPosts = await fetchPostsForTag(tag.slug)
+
+        for (const post of tagPosts) {
+          if (!seen.has(post.slug)) {
+            seen.add(post.slug)
+            post.categoryLabel = categoryLabel(tag)
+            post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
+            posts.push(post)
+          }
+        }
+      }
+
+      state.posts = posts
+      state.loaded = true
+      state.loading = null
+      return posts
+    })().catch((error) => {
+      state.loading = null
+      throw error
+    })
+
+    return state.loading
+  }
+
+  function renderSearchResults(query) {
+    const trimmed = query.trim().toLowerCase()
+    searchResults.replaceChildren()
+
+    if (trimmed.length < 2) {
+      return
+    }
+
+    const matches = state.posts
+      .filter((post) => post.searchText.includes(trimmed))
+      .slice(0, 60)
+
+    matches.forEach((post, index) => {
+      searchResults.append(renderResultElement(post, index))
+    })
+  }
+
+  function renderIndex() {
+    indexResults.replaceChildren()
+
+    state.posts.forEach((post, index) => {
+      indexResults.append(renderResultElement(post, index))
+    })
+  }
+
+  function openModal(modal) {
+    state.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+      overlay.classList.remove("open")
+      overlay.setAttribute("aria-hidden", "true")
+    })
+
+    modal.classList.add("open")
+    modal.setAttribute("aria-hidden", "false")
+    activeModal = modal
+  }
+
+  function closeAllModals() {
+    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+      overlay.classList.remove("open")
+      overlay.setAttribute("aria-hidden", "true")
+    })
+
+    activeModal = null
+
+    if (state.returnFocus && document.contains(state.returnFocus)) {
+      state.returnFocus.focus({ preventScroll: true })
+    }
+
+    state.returnFocus = null
+  }
+
+  async function openSearch() {
+    openModal(searchModal)
+    searchInput?.focus()
+
+    try {
+      await ensureIndex()
+
+      if (searchInput && searchInput.value.trim().length >= 2) {
+        renderSearchResults(searchInput.value)
+      }
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  async function openFullIndex() {
+    openModal(indexModal)
+    indexModal.querySelector("[data-close-modals]")?.focus()
+
+    try {
+      await ensureIndex()
+      renderIndex()
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  searchInput?.addEventListener("input", async () => {
+    if (!state.loaded) {
+      try {
+        await ensureIndex()
+      } catch (error) {
+        console.error(error)
+        return
+      }
+    }
+
+    renderSearchResults(searchInput.value)
+  })
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null
+
+    if (!target) {
+      return
+    }
+
+    if (target.closest("[data-open-search]")) {
+      event.preventDefault()
+      openSearch()
+      return
+    }
+
+    if (target.closest("[data-open-index]")) {
+      event.preventDefault()
+      openFullIndex()
+      return
+    }
+
+    if (target.closest("[data-close-modals]")) {
+      closeAllModals()
+      return
+    }
+
+    const result = target.closest(".modal-overlay .result-item")
+
+    if (!result) {
+      return
+    }
+
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
+
+    if (!document.querySelector("[data-archive]")) {
+      return
+    }
+
+    event.preventDefault()
+    const slug = result.dataset.resultSlug
+    closeAllModals()
+    document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug } }))
+  })
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeModal) {
+      closeAllModals()
+      return
+    }
+
+    if (event.key === "Tab" && activeModal) {
+      const items = [ ...activeModal.querySelectorAll("a[href], button:not([disabled]), input:not([disabled])") ]
+        .filter((node) => node.offsetParent !== null || node === document.activeElement)
+
+      if (items.length === 0) {
+        return
+      }
+
+      const first = items[0]
+      const last = items.at(-1)
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+
+      return
+    }
+
+    const { target } = event
+    const typing = target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+
+    if (typing) {
+      return
+    }
+
+    if (event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
+      event.preventDefault()
+      openSearch()
+    }
+  })
+}

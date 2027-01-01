@@ -1,0 +1,18 @@
+<article id="recipe-view" class="recipe-article active" data-recipe data-recipe-slug="{{slug}}"{{#if primary_tag}} data-category-slug="{{primary_tag.slug}}"{{/if}}>
+    {{#if feature_image}}
+        <img class="recipe-hero" src="{{img_url feature_image}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
+    {{else}}
+        <div class="recipe-hero recipe-hero--plate" aria-hidden="true">{{title}}</div>
+    {{/if}}
+    <div class="recipe-body">
+        <div class="left-col">
+            <div class="recipe-meta">
+                <h2>{{title}}</h2>
+            </div>
+            <div data-recipe-ingredients></div>
+        </div>
+        <div class="right-col method-box" data-recipe-method>
+            <div data-recipe-content>{{content}}</div>
+        </div>
+    </div>
+</article>

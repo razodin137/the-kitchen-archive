@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-ghost-site="{{@site.url}}" data-ghost-api="{{content_api_url}}" data-ghost-key="{{content_api_key}}" data-category-tags="{{@custom.category_tags}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>{{meta_title}}</title>
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=7">
+    <style>
+        :root {
+            --bg-color: {{@custom.background_color}};
+        }
+    </style>
+    {{ghost_head exclude="portal"}}
+</head>
+<body class="{{body_class}}">
+    <header>
+        <div class="brand-group">
+            <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
+            {{#if @custom.archive_issue}}
+                <div class="meta-tag">{{@custom.archive_issue}}</div>
+            {{/if}}
+        </div>
+        <div class="controls">
+            <button class="nav-trigger" type="button" data-open-search>Search</button>
+            <button class="nav-trigger" type="button" data-open-index>Index</button>
+        </div>
+    </header>
+
+    {{> "modals"}}
+
+    {{{body}}}
+
+    <script src="{{asset "built/index.js"}}?v=4"></script>
+    {{ghost_foot}}
+</body>
+</html>

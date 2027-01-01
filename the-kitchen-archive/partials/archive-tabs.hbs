@@ -1,0 +1,15 @@
+<nav class="category-tabs" aria-label="Recipe categories">
+    {{#if @custom.category_tags}}
+        {{#get "tags" filter="slug:[{{@custom.category_tags}}]" order="created_at asc" limit="100" include="count.posts"}}
+            {{#foreach tags}}
+                <a class="tab-btn" href="{{url}}" data-category-tab data-slug="{{slug}}" data-name="{{name}}">{{name}}</a>
+            {{/foreach}}
+        {{/get}}
+    {{else}}
+        {{#get "tags" filter="visibility:public" order="created_at asc" limit="100" include="count.posts"}}
+            {{#foreach tags}}
+                <a class="tab-btn" href="{{url}}" data-category-tab data-slug="{{slug}}" data-name="{{name}}">{{name}}</a>
+            {{/foreach}}
+        {{/get}}
+    {{/if}}
+</nav>
