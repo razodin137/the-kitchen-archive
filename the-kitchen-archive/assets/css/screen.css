@@ -234,6 +234,14 @@ h1 {
   text-align: center;
 }
 
+/* The cover homepage scrolls natively: one viewport of cover, then the footer. */
+body.home-cover {
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .home-hero-inner {
   display: flex;
   flex-direction: column;
@@ -1201,6 +1209,13 @@ ul.ing-list li {
 body.at-footer .page-end {
   visibility: visible;
   transition-delay: 0s;
+}
+
+body.home-cover .page-end {
+  max-height: none;
+  overflow: visible;
+  visibility: visible;
+  transition: none;
 }
 
 .page-end::-webkit-scrollbar {

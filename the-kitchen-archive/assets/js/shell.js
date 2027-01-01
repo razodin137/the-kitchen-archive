@@ -1,13 +1,14 @@
 /* Shell behaviour: the archive frame behaves like a page in a book.
  *
- * Scrolling down inside the recipe box folds the header and category tabs
- * away so the marquee becomes the top edge; scrolling back to the top of the
- * box restores them. When a folded recipe is scrolled past its end, the book
- * slides up to the comments box and footer; scrolling up slides it back before
- * the recipe scrolls again. */
+ * Scrolling down inside the viewport folds the header and category tabs
+ * away; scrolling back to the top restores them. Once the viewport reaches
+ * its end, the next downward scroll slides the book up to the comments box
+ * and footer, and scrolling back up slides it back. Pages with too little
+ * overflow to survive the fold keep the chrome in place. */
 const COLLAPSE_AT = 64
 const REVEAL_AT = 24
 const SETTLE_MS = 320
+const FOLD_MARGIN = 16
 const EDGE = 1
 const LINE_HEIGHT = 16
 
@@ -73,10 +74,16 @@ export function initShell() {
     frame = 0
     const { scrollTop } = viewport
 
-    if (scrollTop > COLLAPSE_AT) {
+    if (isReading()) {
+      if (scrollTop < REVEAL_AT) {
+        setReading(false)
+      }
+
+      return
+    }
+
+    if (scrollTop > COLLAPSE_AT && canFold()) {
       setReading(true)
-    } else if (scrollTop < REVEAL_AT) {
-      setReading(false)
     }
   }
 
@@ -86,6 +93,17 @@ export function initShell() {
     }
 
     frame = window.requestAnimationFrame(sync)
+  }
+
+  function canFold() {
+    const shell = viewport.closest(".shell")
+    const header = document.querySelector(".shell > header")
+    const tabs = document.querySelector(".shell > nav.category-tabs")
+    const shellPadding = shell ? Number.parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0
+    const chrome = (header ? header.offsetHeight : 0) + (tabs ? tabs.offsetHeight : 0) + shellPadding
+    const overflow = viewport.scrollHeight - viewport.clientHeight
+
+    return overflow > chrome + REVEAL_AT + FOLD_MARGIN
   }
 
   function inViewport(target) {
@@ -110,14 +128,7 @@ export function initShell() {
       return false
     }
 
-    if (viewport.scrollHeight <= viewport.clientHeight) {
-      return true
-    }
-
-    // The viewport is scrolled to its end; on long reading pages the fold may
-    // not have fired yet, so allow the footer if a recipe/archive page is folded
-    // or if the page has no foldable archive chrome.
-    return isReading() || document.querySelector("[data-post-view], [data-post-page]") !== null
+    return isReading() || !canFold()
   }
 
   function wheelPixels(event) {
@@ -167,7 +178,7 @@ export function initShell() {
       return
     }
 
-    const down = event.key === "ArrowDown" || event.key === "PageDown" || (event.key === " " && !event.shiftKey)
+    const down = event.key === "ArrowDown" || event.key === "PageDown" || event.key === "End" || (event.key === " " && !event.shiftKey)
     const up = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey)
 
     if (atFooter()) {
@@ -220,7 +231,10 @@ export function initShell() {
   document.addEventListener("archive:open-recipe", () => setFooter(false))
   window.addEventListener("wheel", onWheel, { passive: false })
   window.addEventListener("keydown", onKeyDown)
-  window.addEventListener("resize", measurePageEnd)
+  window.addEventListener("resize", () => {
+    measurePageEnd()
+    schedule()
+  })
 
   if (pageEnd && window.ResizeObserver) {
     new window.ResizeObserver(measurePageEnd).observe(pageEnd)

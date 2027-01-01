@@ -3,8 +3,10 @@
 <main class="viewport">
     <article class="page-content styleguide">
         <h1>{{title}}</h1>
-        {{content}}
-        <p class="meta-tag">Theme reference // typography, Ghost cards and components</p>
+        {{#if html}}
+            {{content}}
+        {{else}}
+            <p class="meta-tag">Theme reference // typography, Ghost cards and components</p>
 
         <section class="sg-section">
             <h2>Headings</h2>
@@ -220,6 +222,7 @@ const volume = archive.concat(" // Vol. I")</code></pre>
                 <div class="sg-embed-placeholder">Embed card placeholder</div>
             </figure>
         </section>
+        {{/if}}
     </article>
 </main>
 {{/post}}
