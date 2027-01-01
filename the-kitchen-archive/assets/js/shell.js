@@ -70,9 +70,23 @@ export function initShell() {
     document.body.classList.toggle("at-footer", shown)
   }
 
+  function activeSheet() {
+    const sheet = viewport.querySelector(".recipe-article.active, .tag-page")
+
+    return sheet && sheet.scrollHeight > sheet.clientHeight ? sheet : null
+  }
+
+  function scroller() {
+    return activeSheet() || viewport
+  }
+
+  function scrollOffset() {
+    return scroller().scrollTop
+  }
+
   function sync() {
     frame = 0
-    const { scrollTop } = viewport
+    const scrollTop = scrollOffset()
 
     if (isReading()) {
       if (scrollTop < REVEAL_AT) {
@@ -101,7 +115,7 @@ export function initShell() {
     const tabs = document.querySelector(".shell > nav.category-tabs")
     const shellPadding = shell ? Number.parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0
     const chrome = (header ? header.offsetHeight : 0) + (tabs ? tabs.offsetHeight : 0) + shellPadding
-    const overflow = viewport.scrollHeight - viewport.clientHeight
+    const overflow = scroller().scrollHeight - viewport.clientHeight
 
     return overflow > chrome + REVEAL_AT + FOLD_MARGIN
   }
@@ -120,7 +134,9 @@ export function initShell() {
   }
 
   function atEnd() {
-    return viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - EDGE
+    const target = scroller()
+
+    return target.scrollTop + viewport.clientHeight >= target.scrollHeight - EDGE
   }
 
   function canOpenFooter() {
@@ -228,6 +244,7 @@ export function initShell() {
   }
 
   viewport.addEventListener("scroll", schedule, { passive: true })
+  viewport.addEventListener("scroll", schedule, { capture: true, passive: true })
   document.addEventListener("archive:open-recipe", () => setFooter(false))
   window.addEventListener("wheel", onWheel, { passive: false })
   window.addEventListener("keydown", onKeyDown)

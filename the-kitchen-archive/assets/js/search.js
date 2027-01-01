@@ -139,16 +139,19 @@ export function initSearch() {
       return state.searchLoading
     }
 
-    state.searchLoading = fetchSearchIndex().then((index) => {
+    state.searchLoading = ensureIndex().then(() => fetchSearchIndex()).then((index) => {
+      const volumeSlugs = new Set(state.volumes.map((volume) => volume.slug))
       const search = {
         posts: index.posts.map((post) => ({
           ...post,
           searchText: normalizeSearchText(`${post.title} ${post.excerpt || ""}`)
         })),
-        tags: index.tags.map((tag) => ({
-          ...tag,
-          searchText: normalizeSearchText(tag.name)
-        })),
+        tags: index.tags
+          .filter((tag) => !volumeSlugs.has(tag.slug))
+          .map((tag) => ({
+            ...tag,
+            searchText: normalizeSearchText(tag.name)
+          })),
         authors: index.authors.map((author) => ({
           ...author,
           searchText: normalizeSearchText(author.name)
@@ -213,7 +216,7 @@ export function initSearch() {
       return renderSearchResultElement({
         title: tag.name,
         meta: "Category",
-        url: tag.url
+        url: categoryUrl(tag)
       }, index)
     }, itemIndex)
 
@@ -306,6 +309,18 @@ export function initSearch() {
     }
 
     state.returnFocus = null
+  }
+
+  function categoryUrl(tag) {
+    if (!tag.slug) {
+      return tag.url
+    }
+
+    if (window.KITCHEN_ARCHIVE_DATA) {
+      return `?category=${encodeURIComponent(tag.slug)}`
+    }
+
+    return `/tag/${encodeURIComponent(tag.slug)}/`
   }
 
   async function openSearch() {

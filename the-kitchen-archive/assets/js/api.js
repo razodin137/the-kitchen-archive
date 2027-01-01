@@ -174,6 +174,22 @@ export async function fetchPostsForTag(slug) {
   return data.posts || []
 }
 
+export async function fetchTagBySlug(slug) {
+  const archive = staticArchive()
+
+  if (archive) {
+    return [ ...(archive.tags || []), ...(archive.volumeTags || []) ].find((tag) => tag.slug === slug) || null
+  }
+
+  const data = await fetchJson(apiEndpoint("tags/", {
+    filter: `slug:${slug}`,
+    limit: "1",
+    include: "count.posts"
+  }))
+
+  return data.tags && data.tags[0] ? data.tags[0] : null
+}
+
 export async function fetchSearchIndex() {
   const archive = staticArchive()
 
