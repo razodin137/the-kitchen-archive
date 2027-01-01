@@ -7,7 +7,14 @@
     <div class="recipe-body">
         <div class="left-col">
             <div class="recipe-meta">
-                <h2>{{title}}</h2>
+                <div class="recipe-title">
+                    <h2>{{title}}</h2>
+                    {{#if @custom.show_date}}
+                        <p class="post-date recipe-date">
+                            <time datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
+                        </p>
+                    {{/if}}
+                </div>
                 {{#if @custom.show_authors}}
                     {{#if authors}}
                         <p class="post-byline recipe-author">

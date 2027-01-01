@@ -66,6 +66,11 @@
                 "type": "boolean",
                 "default": true,
                 "description": "Show author bylines beside recipe titles and under default post titles."
+            },
+            "show_date": {
+                "type": "boolean",
+                "default": true,
+                "description": "Show the published date on recipes and default posts."
             }
         }
     }

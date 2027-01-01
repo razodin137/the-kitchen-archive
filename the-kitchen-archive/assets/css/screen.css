@@ -346,7 +346,7 @@ body.home-cover {
   height: 100%;
   padding-top: 100px;
   pointer-events: none;
-  background: rgba(244, 241, 234, 0.98);
+  background: var(--bg-color);
   opacity: 0;
   backdrop-filter: blur(5px);
   transition: opacity 0.4s var(--ease-smooth);
@@ -376,6 +376,17 @@ body.home-cover {
 }
 
 /* SEARCH INPUT */
+.search-modal-title {
+  margin: 0 0 26px;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text-main);
+  text-align: center;
+}
+
 .search-input {
   width: 60%;
   margin-bottom: 60px;
@@ -710,9 +721,12 @@ nav.category-tabs[hidden] {
   margin: 0 0 20px;
 }
 
-.recipe-meta h2 {
+.recipe-title {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.recipe-title h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 2.5rem;
@@ -725,13 +739,18 @@ nav.category-tabs[hidden] {
   white-space: nowrap;
 }
 
-.post-byline {
+.post-byline,
+.post-date {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+.recipe-date {
+  margin-top: 8px;
 }
 
 .ingredients-box {

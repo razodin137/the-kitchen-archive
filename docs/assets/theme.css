@@ -809,9 +809,12 @@ nav.category-tabs[hidden] {
   margin: 0 0 20px;
 }
 
-.recipe-meta h2 {
+.recipe-title {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.recipe-title h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 2.5rem;
@@ -824,13 +827,18 @@ nav.category-tabs[hidden] {
   white-space: nowrap;
 }
 
-.post-byline {
+.post-byline,
+.post-date {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+.recipe-date {
+  margin-top: 8px;
 }
 
 .ingredients-box {

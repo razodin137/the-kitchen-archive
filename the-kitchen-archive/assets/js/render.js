@@ -30,6 +30,39 @@ function authorsEnabled() {
   return document.documentElement.dataset.showAuthors !== "false"
 }
 
+function datesEnabled() {
+  return document.documentElement.dataset.showDate !== "false"
+}
+
+function formatPublishedDate(value) {
+  const date = new Date(value)
+
+  if (!value || Number.isNaN(date.getTime())) {
+    return ""
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(date)
+}
+
+function appendPostDate(container, post) {
+  const label = formatPublishedDate(post.published_at)
+
+  if (!datesEnabled() || !label) {
+    return
+  }
+
+  const wrapper = element("p", "post-date recipe-date")
+  const time = element("time", "", label)
+  time.dateTime = new Date(post.published_at).toISOString().slice(0, 10)
+  wrapper.append(time)
+  container.append(wrapper)
+}
+
 function appendPostByline(container, post, className) {
   const authors = post.authors || []
 
@@ -92,7 +125,10 @@ export function renderRecipeElement(post) {
   const body = element("div", "recipe-body")
   const left = element("div", "left-col")
   const meta = element("div", "recipe-meta")
-  meta.append(element("h2", "", post.title))
+  const title = element("div", "recipe-title")
+  title.append(element("h2", "", post.title))
+  appendPostDate(title, post)
+  meta.append(title)
   appendPostByline(meta, post, "post-byline recipe-author")
   left.append(meta)
 

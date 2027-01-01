@@ -16,7 +16,9 @@
                 {{/if}}
             {{/if}}
             <div class="default-post-meta">
-                <time class="default-post-meta-item" datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
+                {{#if @custom.show_date}}
+                    <time class="default-post-meta-item" datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
+                {{/if}}
                 {{#foreach tags visibility="public"}}
                     <a class="default-post-meta-item" href="{{url}}">{{name}}</a>
                 {{/foreach}}
