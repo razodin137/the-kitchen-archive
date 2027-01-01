@@ -1,0 +1,142 @@
+{{!< default}}
+{{#post}}
+<main class="viewport">
+    <article class="page-content styleguide">
+        <h1>{{title}}</h1>
+        {{content}}
+        <p class="meta-tag">Theme reference // typography and Ghost cards</p>
+
+        <section class="sg-section">
+            <h2>Headings</h2>
+            <h1>Heading One</h1>
+            <h2>Heading Two</h2>
+            <h3>Heading Three</h3>
+            <h4>Heading Four</h4>
+            <h5>Heading Five</h5>
+            <h6>Heading Six</h6>
+        </section>
+
+        <section class="sg-section">
+            <h2>Inline text</h2>
+            <p>Body copy is Lora. <strong>Bold emphasis</strong>, <em>italic emphasis</em>, <a href="#">a text link</a>, <code>inline code</code>, <s>strikethrough</s>, and <small>small print</small>.</p>
+            <p class="meta-tag">EST. 2025 // VOL. II // Meta tag</p>
+        </section>
+
+        <section class="sg-section">
+            <h2>Lists</h2>
+            <ul>
+                <li>First unordered item</li>
+                <li>Second unordered item</li>
+                <li>Third unordered item</li>
+            </ul>
+            <ol>
+                <li>First ordered step</li>
+                <li>Second ordered step</li>
+                <li>Third ordered step</li>
+            </ol>
+        </section>
+
+        <section class="sg-section">
+            <h2>Blockquote and code</h2>
+            <blockquote>
+                <p>A recipe is a small promise: measure carefully, taste often, and leave room for the next hand.</p>
+            </blockquote>
+            <pre><code>const archive = "The Kitchen Archive"
+const volume = archive.concat(" // Vol. I")</code></pre>
+            <hr>
+        </section>
+
+        <section class="sg-section">
+            <h2>Controls</h2>
+            <p class="sg-controls">
+                <a class="tab-btn active" href="#">Active tab</a>
+                <a class="tab-btn" href="#">Inactive tab</a>
+                <button class="nav-trigger" type="button">Search</button>
+                <button class="nav-trigger" type="button">Index</button>
+            </p>
+        </section>
+
+        <section class="sg-section">
+            <h2>Native Ghost cards</h2>
+
+            <figure class="kg-card kg-image-card">
+                <img src="{{asset "images/styleguide-card.svg"}}" class="kg-image" alt="Sample image card">
+                <figcaption>Image card caption</figcaption>
+            </figure>
+
+            <figure class="kg-card kg-gallery-card kg-width-wide">
+                <div class="kg-gallery-container">
+                    <div class="kg-gallery-row">
+                        <div class="kg-gallery-image"><img src="{{asset "images/styleguide-card.svg"}}" alt="Sample gallery image one"></div>
+                        <div class="kg-gallery-image"><img src="{{asset "images/styleguide-card.svg"}}" alt="Sample gallery image two"></div>
+                    </div>
+                </div>
+                <figcaption>Gallery card caption</figcaption>
+            </figure>
+
+            <figure class="kg-card kg-bookmark-card">
+                <a class="kg-bookmark-container" href="https://ghost.org/" target="_blank" rel="noopener">
+                    <div class="kg-bookmark-content">
+                        <div class="kg-bookmark-title">Bookmark card title</div>
+                        <div class="kg-bookmark-description">Bookmark card description text showing how the fallback excerpt is styled.</div>
+                        <div class="kg-bookmark-metadata">
+                            <span class="kg-bookmark-author">The Kitchen Archive</span>
+                            <span class="kg-bookmark-publisher">ghost.org</span>
+                        </div>
+                    </div>
+                    <div class="kg-bookmark-thumbnail">
+                        <img src="{{asset "images/styleguide-card.svg"}}" alt="Bookmark card thumbnail">
+                    </div>
+                </a>
+            </figure>
+
+            <div class="kg-card kg-callout-card kg-callout-card-accent">
+                <div class="kg-callout-emoji" aria-hidden="true">!</div>
+                <div class="kg-callout-text">Callout card text — use this for a note, tip or warning.</div>
+            </div>
+
+            <div class="kg-card kg-toggle-card" data-kg-toggle-state="close">
+                <div class="kg-toggle-heading">
+                    <h4 class="kg-toggle-heading-text">Toggle card heading</h4>
+                    <button class="kg-toggle-card-icon" type="button" aria-label="Toggle card">+</button>
+                </div>
+                <div class="kg-toggle-content">Toggle card content hidden until the heading is clicked.</div>
+            </div>
+
+            <div class="kg-card kg-product-card">
+                <div class="kg-product-card-container">
+                    <div class="kg-product-card-image-container">
+                        <img src="{{asset "images/styleguide-card.svg"}}" class="kg-product-card-image" alt="Product card image">
+                    </div>
+                    <div class="kg-product-card-title-container">
+                        <h4 class="kg-product-card-title">Product card title</h4>
+                    </div>
+                    <div class="kg-product-card-description"><p>Product card description and details.</p></div>
+                    <a class="kg-product-card-button kg-product-card-btn-accent" href="#" rel="noopener"><span>Buy now</span></a>
+                </div>
+            </div>
+
+            <div class="kg-card kg-header-card kg-width-full" style="background-color: #a65d46;">
+                <div class="kg-header-card-content">
+                    <h2 class="kg-header-card-heading">Header card heading</h2>
+                    <p class="kg-header-card-subheading">Header card subheading text</p>
+                    <a class="kg-header-card-button" href="#">Button</a>
+                </div>
+            </div>
+
+            <div class="kg-card kg-file-card">
+                <a class="kg-file-card-container" href="#" rel="noopener">
+                    <div class="kg-file-card-contents">
+                        <div class="kg-file-card-title">File card title</div>
+                        <div class="kg-file-card-caption">PDF // 128 KB</div>
+                    </div>
+                </a>
+            </div>
+
+            <figure class="kg-card kg-embed-card">
+                <div class="sg-embed-placeholder">Embed card placeholder</div>
+            </figure>
+        </section>
+    </article>
+</main>
+{{/post}}

@@ -287,7 +287,8 @@ function renderResultElement(post, index = 0, options = {}) {
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
   const volumeLabel = options.showVolume === false ? "" : post.volumeLabel
-  const meta = [ volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const categoryMeta = options.showCategory === false ? "" : category
+  const meta = [ volumeLabel, categoryMeta, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),
@@ -884,7 +885,7 @@ function searchCategory(post, categoryBySlug, volumeSlugs) {
   return null
 }
 
-/* Search and Full Index modals, populated from the Ghost Content API. */
+/* Search and Index modals, populated from the Ghost Content API. */
 function initSearch() {
   const searchModal = document.getElementById("search-modal")
   const indexModal = document.getElementById("index-modal")
@@ -993,19 +994,21 @@ function initSearch() {
       : state.posts
 
     return posts.toSorted((a, b) => {
+      const aCategory = categoryOrder.has(a.categorySlug) ? categoryOrder.get(a.categorySlug) : state.categoryTags.length
+      const bCategory = categoryOrder.has(b.categorySlug) ? categoryOrder.get(b.categorySlug) : state.categoryTags.length
+
+      if (aCategory !== bCategory) {
+        return aCategory - bCategory
+      }
+
       if (!volume) {
         const aVolume = volumeOrder.has(a.volumeSlug) ? volumeOrder.get(a.volumeSlug) : state.volumes.length
         const bVolume = volumeOrder.has(b.volumeSlug) ? volumeOrder.get(b.volumeSlug) : state.volumes.length
 
-        if (aVolume !== bVolume) {
-          return aVolume - bVolume
-        }
+        return aVolume - bVolume
       }
 
-      const aCategory = categoryOrder.has(a.categorySlug) ? categoryOrder.get(a.categorySlug) : state.categoryTags.length
-      const bCategory = categoryOrder.has(b.categorySlug) ? categoryOrder.get(b.categorySlug) : state.categoryTags.length
-
-      return aCategory - bCategory
+      return 0
     })
   }
 
@@ -1014,9 +1017,22 @@ function initSearch() {
 
     const volume = getActiveVolume()
     const posts = orderedIndexPosts(volume)
+    let categorySlug = null
+    let groupList = null
+    let itemIndex = 0
 
-    posts.forEach((post, index) => {
-      indexResults.append(renderResultElement(post, index, { showVolume: !volume }))
+    posts.forEach((post) => {
+      if (post.categorySlug !== categorySlug) {
+        categorySlug = post.categorySlug
+        const group = element("section", "index-group")
+        groupList = element("div", "index-group-list")
+        groupList.setAttribute("role", "list")
+        group.append(element("h3", "index-group-heading", post.categoryLabel), groupList)
+        indexResults.append(group)
+      }
+
+      groupList.append(renderResultElement(post, itemIndex, { showVolume: !volume, showCategory: false }))
+      itemIndex += 1
     })
   }
 
@@ -1070,7 +1086,7 @@ function initSearch() {
     const volume = getActiveVolume()
 
     if (indexModalTitle) {
-      indexModalTitle.textContent = volume ? `Full Index — ${volume.name}` : "Full Index"
+      indexModalTitle.textContent = volume ? `Index — ${volume.name}` : "Index"
     }
 
     try {

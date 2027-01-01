@@ -1,0 +1,29 @@
+{{!< default}}
+{{#post}}
+<main class="viewport">
+    <article class="page-content">
+        <h1>{{title}}</h1>
+        {{content}}
+        {{#get "authors" limit="100" include="count.posts" order="name asc" as |siteAuthors|}}
+            <ul class="author-list">
+                {{#foreach siteAuthors}}
+                    <li class="author-card">
+                        {{#if profile_image}}
+                            <a class="author-avatar" href="{{url}}">
+                                <img src="{{img_url profile_image size="s"}}" alt="{{name}}">
+                            </a>
+                        {{/if}}
+                        <div class="author-info">
+                            <h2><a href="{{url}}">{{name}}</a></h2>
+                            {{#if bio}}<p>{{bio}}</p>{{/if}}
+                            <p class="author-meta">
+                                {{#if location}}{{location}} // {{/if}}{{count.posts}} posts
+                            </p>
+                        </div>
+                    </li>
+                {{/foreach}}
+            </ul>
+        {{/get}}
+    </article>
+</main>
+{{/post}}

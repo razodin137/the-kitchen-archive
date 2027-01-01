@@ -90,7 +90,8 @@ export function renderResultElement(post, index = 0, options = {}) {
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
   const volumeLabel = options.showVolume === false ? "" : post.volumeLabel
-  const meta = [ volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const categoryMeta = options.showCategory === false ? "" : category
+  const meta = [ volumeLabel, categoryMeta, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),

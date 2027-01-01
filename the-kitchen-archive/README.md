@@ -21,9 +21,10 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 - **Volume picker.** The meta line under the header title (and the centered cover meta) becomes `EST. 2025 // Vol. I` with a small dropdown caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background, while the cover and default pages keep the theme's default background and accent. With **Volume tags** empty, the static archive issue line is shown.
 - **One Ghost post body, two columns.** Recipe posts use two headings — `Ingredients` (a bulleted list) then `Preparation` (paragraphs). The theme splits them into the artifact's Ingredients and Preparation columns. Accepted heading aliases: `Ingredient`; `Method`, `Directions`, `Instructions`.
 - **Default post view.** Posts outside the structure — missing a configured volume tag or an allowlisted category — render like a page: title, feature image and body inside the paper viewport, without tabs, marquee or recipe split. Author, page and error views also hide the volume picker and use the theme's default background color and accent.
+- **Footer reference links (temporary clutter).** The footer includes Home, John (`/author/john/`), Authors (`/authors/`), Posts (`/posts/`), Share (`#/share`, Ghost's native share modal) and Styleguide (`/styleguide/`). The Authors page lists every site author and post count; Posts lists every published post including those outside categories/volumes; Styleguide is a reference page for headings, inline text, controls and native Ghost cards.
 - **Author pages list recipes only.** Author archives query posts matching the configured volume + category structure; unfiled posts stay reachable by direct link in the default post view.
 - **Direct pages match the archive.** `/<slug>/` renders the same header, tabs, marquee and paper viewport with that recipe already open. `/tag/<slug>/` renders the same shell with that category active and the empty viewport state.
-- **Search and Index.** The Search modal spans all volumes, filters by recipe name, ingredient, tasting note, category or volume, and shows `Volume // Category // Tasting note` meta. Index is scoped to the active volume and ordered by category (allowlist order, newest first within each category), showing `Category // Tasting note` meta; when no volume is active it falls back to all volumes ordered by volume then category. Both use Ghost's Content API, so they work on every page. `/` or `⌘K` opens Search, `Esc` closes it.
+- **Search and Index.** The Search modal spans all volumes, filters by recipe name, ingredient, tasting note, category or volume, and shows `Volume // Category // Tasting note` meta. Index is scoped to the active volume, titled `Index — Vol. I`, and grouped under gentle category subheadings in allowlist order (newest first within each category), showing `Tasting note` meta; when no volume is active it covers all volumes grouped by category then volume, with `Volume // Tasting note` meta. Both use Ghost's Content API, so they work on every page. `/` or `⌘K` opens Search, `Esc` closes it.
 - **Native comments drawer.** Scrolling past the end of the recipe box slides up a separate "Join the conversation" box with the Ghost comment count, above the colophon footer. Expanding it lazily mounts Ghost's native comments UI for the active recipe: logged-out readers see the default Ghost sign-up CTA through Portal, signed-in members get the thread and composer. Inline recipe switches remount it for the new post, and the box stays hidden when comments are off or the post is inaccessible.
 - **No extra chrome.** No subscribe CTA, off-canvas menu, cards, dates, authors, reading times or dark-mode re-theme. Portal loads for the comments sign-up modal, with its floating trigger button hidden. Past the end of the recipe box the page scrolls to the comments drawer and a small colophon footer; inside the box every scroll stays within the paper viewport.
 - **Self-hosted fonts.** Playfair Display and Lora live in `assets/built/` with their OFL licenses. Small meta text uses the artifact's `Courier New` stack.
@@ -36,6 +37,7 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 4. Create one public tag per volume (for example `Vol. I` / `vol1` and `Vol. II` / `vol2`), choose an **Accent color** in each tag's settings for its page background, and give each recipe exactly one volume tag with its category as primary tag.
 5. Set the site title to `The Kitchen Archive` and the background color to `#F4F1EA` (fallback when a volume tag has no Accent color).
 6. Enable Ghost's built-in comments in Ghost Admin (Membership → Comments) so the comments drawer appears on recipe pages.
+7. Create Ghost pages at `/authors/`, `/posts/` and `/styleguide/`. Their slugs select `page-authors.hbs`, `page-posts.hbs` and `page-styleguide.hbs` automatically; the pages can have empty content because the templates render the lists/styleguide themselves.
 
 ## Content conventions
 
@@ -78,13 +80,16 @@ partials/
   archive-home.hbs          archive shell used by volume/index fallback
   marquee-posts.hbs         three marquee copies for a post collection
   marquee-link.hbs          one marquee link
-  modals.hbs                Search and Full Index overlays
+  modals.hbs                Search and Index overlays
   volume-picker.hbs         volume dropdown used in the header and cover hero
   site-header.hbs           header with brand link, volume picker and Search/Index
   recipe.hbs                server-rendered recipe skeleton
   post-recipe.hbs           recipe post view: tabs, marquee and recipe skeleton
   post-default.hbs          page-like view for posts outside the volume/category structure
   author-posts.hbs          author archive list of recipe posts
+page-authors.hbs            multi-author page template for the /authors/ page
+page-posts.hbs              all-posts page template for the /posts/ page
+page-styleguide.hbs         theme styleguide page template for the /styleguide/ page
 assets/css/screen.css       artifact-faithful styles
 assets/js/                  api, render, comments, volumes, recipe, search, archive, shell, index (ES modules)
 assets/built/               screen.css (@import bundle), fonts.css, woff2,

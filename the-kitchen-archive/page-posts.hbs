@@ -1,0 +1,16 @@
+{{!< default}}
+{{#post}}
+<main class="viewport">
+    <article class="page-content">
+        <h1>{{title}}</h1>
+        {{content}}
+        {{#get "posts" limit="100" order="published_at desc" include="authors,tags" as |allPosts|}}
+            <ul class="archive-list">
+                {{#foreach allPosts}}
+                    <li><a href="{{url}}">{{title}}</a></li>
+                {{/foreach}}
+            </ul>
+        {{/get}}
+    </article>
+</main>
+{{/post}}
