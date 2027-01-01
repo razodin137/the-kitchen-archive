@@ -11,11 +11,14 @@
             <div class="recipe-meta">
                 <div class="recipe-title">
                     <h2>{{title}}</h2>
-                    {{#if @custom.show_date}}
-                        <p class="post-date recipe-date">
-                            <time datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
-                        </p>
-                    {{/if}}
+                    <div class="recipe-meta-row default-post-meta" data-recipe-meta-row>
+                        {{#if @custom.show_date}}
+                            <time class="default-post-meta-item" datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
+                        {{/if}}
+                        {{#foreach tags visibility="public"}}
+                            <a class="default-post-meta-item" href="{{url}}" data-tag-slug="{{slug}}">{{name}}</a>
+                        {{/foreach}}
+                    </div>
                 </div>
                 {{#if @custom.show_authors}}
                     {{#if authors}}
@@ -25,11 +28,6 @@
                         </p>
                     {{/if}}
                 {{/if}}
-            </div>
-            <div class="default-post-meta recipe-meta-row" data-recipe-category-row>
-                {{#foreach tags visibility="public"}}
-                    <a class="default-post-meta-item" href="{{url}}" data-tag-slug="{{slug}}">{{name}}</a>
-                {{/foreach}}
             </div>
             {{> "post-share"}}
             <div data-recipe-ingredients></div>

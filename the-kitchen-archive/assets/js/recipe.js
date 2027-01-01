@@ -94,7 +94,7 @@ export function splitRecipeContent(article) {
 }
 
 function filterRecipeCategoryRow(article) {
-  const row = article.querySelector("[data-recipe-category-row]")
+  const row = article.querySelector("[data-recipe-meta-row]")
 
   if (!row) {
     return

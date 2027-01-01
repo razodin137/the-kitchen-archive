@@ -84,21 +84,31 @@ function renderPostShare(post) {
 }
 
 function renderRecipeMetaRow(post, category) {
-  if (!category || category.visibility === "internal") {
+  const row = element("div", "default-post-meta recipe-meta-row")
+  const dateLabel = formatPublishedDate(post.published_at)
+
+  if (datesEnabled() && dateLabel) {
+    const time = element("time", "default-post-meta-item", dateLabel)
+    time.dateTime = new Date(post.published_at).toISOString().slice(0, 10)
+    row.append(time)
+  }
+
+  if (category && category.visibility !== "internal") {
+    const link = element("a", "default-post-meta-item", category.name)
+    const isStatic = !!window.KITCHEN_ARCHIVE_DATA
+
+    link.href = isStatic
+      ? `?category=${encodeURIComponent(category.slug)}`
+      : (category.url || `/tag/${encodeURIComponent(category.slug)}/`)
+    link.dataset.tagSlug = category.slug
+    row.append(link)
+  }
+
+  if (row.childElementCount === 0) {
     return null
   }
 
-  const row = element("div", "default-post-meta recipe-meta-row")
-  row.dataset.recipeCategoryRow = ""
-  const link = element("a", "default-post-meta-item", category.name)
-  const isStatic = !!window.KITCHEN_ARCHIVE_DATA
-
-  link.href = isStatic
-    ? `?category=${encodeURIComponent(category.slug)}`
-    : (category.url || `/tag/${encodeURIComponent(category.slug)}/`)
-  link.dataset.tagSlug = category.slug
-  row.append(link)
-
+  row.dataset.recipeMetaRow = ""
   return row
 }
 
@@ -115,20 +125,6 @@ function formatPublishedDate(value) {
     day: "numeric",
     timeZone: "UTC"
   }).format(date)
-}
-
-function appendPostDate(container, post) {
-  const label = formatPublishedDate(post.published_at)
-
-  if (!datesEnabled() || !label) {
-    return
-  }
-
-  const wrapper = element("p", "post-date recipe-date")
-  const time = element("time", "", label)
-  time.dateTime = new Date(post.published_at).toISOString().slice(0, 10)
-  wrapper.append(time)
-  container.append(wrapper)
 }
 
 function appendPostByline(container, post, className) {
@@ -197,16 +193,16 @@ export function renderRecipeElement(post) {
   const meta = element("div", "recipe-meta")
   const title = element("div", "recipe-title")
   title.append(element("h2", "", post.title))
-  appendPostDate(title, post)
-  meta.append(title)
-  appendPostByline(meta, post, "post-byline recipe-author")
-  left.append(meta)
 
   const recipeMeta = renderRecipeMetaRow(post, category)
 
   if (recipeMeta) {
-    left.append(recipeMeta)
+    title.append(recipeMeta)
   }
+
+  meta.append(title)
+  appendPostByline(meta, post, "post-byline recipe-author")
+  left.append(meta)
 
   if (shareEnabled()) {
     left.append(renderPostShare(post))
