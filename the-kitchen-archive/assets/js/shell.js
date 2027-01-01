@@ -110,7 +110,14 @@ export function initShell() {
       return false
     }
 
-    return isReading() || viewport.scrollHeight <= viewport.clientHeight
+    if (viewport.scrollHeight <= viewport.clientHeight) {
+      return true
+    }
+
+    // The viewport is scrolled to its end; on long reading pages the fold may
+    // not have fired yet, so allow the footer if a recipe/archive page is folded
+    // or if the page has no foldable archive chrome.
+    return isReading() || document.querySelector("[data-post-view], [data-post-page]") !== null
   }
 
   function wheelPixels(event) {

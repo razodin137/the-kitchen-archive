@@ -846,13 +846,19 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
 
     const postVolume = volumeForPost(post, volumeBySlug)
     const postCategory = effectiveCategoryForPost(post, categoryBySlug, volumeBySlug)
+    const keepAll = state.category === ALL_TAB.slug
 
     if (postVolume && postVolume.slug !== state.volume.slug) {
       await applyVolume(postVolume, {
-        category: postCategory,
+        category: keepAll ? ALL_TAB.slug : postCategory,
         closeRecipe: false
       })
-    } else if (postCategory && postCategory !== state.category && state.availableTags.some((tag) => tag.slug === postCategory)) {
+    } else if (
+      !keepAll &&
+      postCategory &&
+      postCategory !== state.category &&
+      state.availableTags.some((tag) => tag.slug === postCategory)
+    ) {
       state.category = postCategory
       markTabs(tabs, state.category)
       setMeta()

@@ -9,13 +9,13 @@ A warm, editorial recipe archive theme for Ghost 6, ported directly from the Kit
 
 **[Open the live demo →](https://razodin137.github.io/the-kitchen-archive/)**
 
-| Archive homepage                                                      | Recipe view                                                        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| ![Archive homepage](the-kitchen-archive/screenshots/home-desktop.png) | ![Recipe view](the-kitchen-archive/screenshots/recipe-desktop.png) |
+| Cover homepage                                                      | Recipe view                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Cover homepage](the-kitchen-archive/screenshots/home-desktop.png) | ![Recipe view](the-kitchen-archive/screenshots/recipe-desktop.png) |
 
-| Chapter view                                                         | Mobile archive                                                     | Mobile recipe                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| ![Chapter view](the-kitchen-archive/screenshots/chapter-desktop.png) | ![Mobile archive](the-kitchen-archive/screenshots/home-mobile.png) | ![Mobile recipe](the-kitchen-archive/screenshots/recipe-mobile.png) |
+| Volume archive                                                         | Mobile cover                                                     | Mobile recipe                                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ![Volume archive](the-kitchen-archive/screenshots/chapter-desktop.png) | ![Mobile cover](the-kitchen-archive/screenshots/home-mobile.png) | ![Mobile recipe](the-kitchen-archive/screenshots/recipe-mobile.png) |
 
 ## The design
 
@@ -36,17 +36,17 @@ The archive shell is exactly one viewport tall; scrolling past the end of the re
 - **Volumes are public tags.** List volume tag slugs in the **Volume tags** theme setting (for example `vol1,vol2`). The tag name becomes the dropdown label and the tag's **Accent color** becomes the page background for that volume; leaving the setting empty keeps the single-archive behaviour. `/tag/vol1/` is a volume landing page.
 - **Tags are categories, scoped per volume.** The **Category tags** setting is the master allowlist. Every volume starts with an **All** tab (every post in that volume, including posts that slipped through categories) followed by the categories that both appear in the allowlist and have at least one post in the volume. Tabs only swap the marquee; they do not auto-open a recipe. If the setting is empty, all public tags except the volume tags are candidates.
 - **Archive pages open on an empty viewport.** Volume and category pages start on `Select a recipe from the menu above...`. Clicking a marquee item fades that recipe into the paper viewport after 300 ms and updates the URL to `/tag/<vol>/?category=<tag>&recipe=<slug>`.
-- **Arrow key pagination.** While a category is active, `ArrowLeft` and `ArrowRight` step to the previous and next recipe in that category, wrapping at the ends. From the empty viewport, `ArrowRight` opens the first recipe and `ArrowLeft` opens the last. Direct recipe pages follow the same keys to the neighbouring recipe page.
-- **Ghost-native deep links.** Direct visits to `/<slug>/` render the recipe view (same header, tabs, marquee and viewport scoped to the post's volume) or the page-like default view for posts outside the structure. `/tag/<vol>/` renders a volume landing page; `/tag/<category>/?volume=<vol>` renders that category inside a volume.
+- **Arrow key pagination.** While a category is active, `ArrowLeft` and `ArrowRight` step to the previous and next recipe in that category, wrapping at the ends. With **All** selected, they cycle through every post in the volume and keep **All** selected. From the empty viewport, `ArrowRight` opens the first recipe and `ArrowLeft` opens the last. Direct recipe pages follow the same keys to the neighbouring recipe page.
+- **Ghost-native deep links.** Direct visits to `/<slug>/` render the recipe view (same header, tabs, marquee and viewport scoped to the post's volume) or the default-post view for posts outside the structure. `/tag/<vol>/` renders a volume landing page; `/tag/<category>/?volume=<vol>` renders that category inside a volume.
 - **One post body, two columns.** Recipe posts split Ghost post content at the `Ingredients` and `Preparation` headings. Ingredient lists and preparation paragraphs land in the artifact's columns.
-- **Default post view.** A post that lacks a configured volume tag or an allowlisted category (or both) renders like a page: title, feature image and body inside the paper viewport, with no tabs, marquee or recipe split. These pages and author/page/error views keep the theme's default background color and accent, and hide the volume picker.
+- **Default post view.** A post that lacks a configured volume tag or an allowlisted category (or both) gets a dedicated editorial layout inside the paper viewport: a full-bleed feature image, then a centered 65ch reading column with the title, a small author/date/tag meta row and the body, without tabs, marquee or recipe split. These pages and author/page/error views keep the theme's default background color and accent, and hide the volume picker.
 - **Footer reference links (temporary clutter).** The footer carries Home, John (`/author/john/`), Authors (`/authors/`), Posts (`/posts/`), About (`/about/`), Share and Styleguide (`/styleguide/`). Share uses Ghost's native `#/share` modal. Authors lists every site author and their post counts (`page-authors.hbs`); Posts lists every published post including posts outside categories/volumes (`page-posts.hbs`); About renders a Ghost page through the default page view; Styleguide shows headers, inline styles, controls, native Ghost cards and the theme's own components — volume menu, category tabs, marquee link, comments drawer and author card (`page-styleguide.hbs`). These links are deliberately temporary so everything is reachable while the structure settles.
 - **Author pages separate recipes from other writings.** Author archives open with a compact author row (avatar, name, bio), an optional cover image, and the author's profile details — location, website, post count and social accounts. Below are a **Recipes** section for posts that match the configured volume + category structure and a **Browse the author's writings** section for the author's other posts. Each section renders only when it has posts.
 - **Search and Index.** Search spans all volumes and matches recipe names, ingredients, tasting notes, categories and volumes, with `Volume // Category // Tasting note` metadata. Index is scoped to the active volume and grouped under gentle category subheadings in allowlist order (newest first within each category), with `Tasting note` metadata; on pages without a volume it covers all volumes grouped by category then volume, with `Volume // Tasting note` metadata. Both use Ghost's Content API. `/` or `⌘K` opens Search; `Esc` closes it.
 - **Native comments drawer.** Below the recipe box, a separate "Join the conversation" box shows the Ghost comment count and opens into Ghost's native comments UI for the active recipe when expanded. The script loads on first open; logged-out readers get the default Ghost sign-up CTA, signed-in members get the comment thread and composer. Inline recipe switches remount it for the new post, and the drawer hides when comments are off or the post is inaccessible.
 - **Volume picker.** The meta line under the site title becomes `EST. 2025 // Vol. I` with a small dropdown caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background. With **Volume tags** empty, the static archive issue line is shown instead.
 - **Server-rendered first screen.** With volumes off, tabs, the first marquee and direct recipe pages are server-rendered before JavaScript loads. With volumes on, tabs and marquee are built from the active volume's posts; the bundle handles volume/category switching, inline recipes, history, volume backgrounds and modals.
-- **Responsive artifact breakpoint.** Below 800px the margins shrink to 15px, the recipe body stacks to one column and the search field widens to 85%.
+- **Responsive artifact breakpoint.** Below 800px the gutter shrinks to 12px, the recipe body stacks to one column, the default-post column tightens its margins and the search field widens to 85%.
 - **Self-hosted fonts.** Playfair Display and Lora are bundled under the SIL Open Font License in `the-kitchen-archive/assets/built/`.
 
 ## Live demo and GitHub Pages
@@ -90,7 +90,7 @@ If **Category tags** is left empty, every public tag except the volume tags beco
 | a volume                    | a public tag whose slug is listed in **Volume tags**; give each recipe exactly one          |
 | a volume background color   | the volume tag's **Accent color** in Ghost tag settings                                     |
 | a recipe                    | a published post whose **primary tag** is the category, tagged with its volume              |
-| a default (page-like) post  | any post without a volume tag or without an allowlisted category                            |
+| a default post              | any post without a volume tag or without an allowlisted category                            |
 | the tasting note            | post **Custom excerpt** in caps, e.g. `BOURBON / SMOKE`                                     |
 | the hero                    | post **Feature image**                                                                      |
 | ingredients and preparation | post body: `<h2>Ingredients</h2>` + bulleted list, then `<h2>Preparation</h2>` + paragraphs |
@@ -114,7 +114,7 @@ the-kitchen-archive/        Ghost 6 theme source + packaged theme README and scr
   default.hbs               shell, shared header partial, comments drawer, site footer, bundled script
   home.hbs                  centered cover hero with the volume picker (or the archive when volumes are off)
   index.hbs                 archive template fallback
-  post.hbs                  branches between the recipe view and the page-like default post view
+  post.hbs                  branches between the recipe view and the default-post view
   tag.hbs                   chapter view inside the archive shell
   page.hbs                  static page inside the paper viewport
   author.hbs                author page inside the paper viewport
