@@ -64,15 +64,13 @@ export function initSearch() {
             if (!seen.has(post.slug)) {
               const category = searchCategory(post, categoryBySlug, volumeSlugs)
 
-              if (category) {
-                seen.add(post.slug)
-                post.categoryLabel = categoryLabel(category)
-                post.categorySlug = category.slug
-                post.volumeLabel = volume.name
-                post.volumeSlug = volume.slug
-                post.searchText = `${post.title} ${post.custom_excerpt || ""} ${volume.name} ${post.categoryLabel} ${stripHtml(post.html)}`.toLowerCase()
-                posts.push(post)
-              }
+              seen.add(post.slug)
+              post.categoryLabel = category ? categoryLabel(category) : "Uncategorized"
+              post.categorySlug = category ? category.slug : ""
+              post.volumeLabel = volume.name
+              post.volumeSlug = volume.slug
+              post.searchText = `${post.title} ${post.custom_excerpt || ""} ${volume.name} ${post.categoryLabel} ${stripHtml(post.html)}`.toLowerCase()
+              posts.push(post)
             }
           }
         }
@@ -153,16 +151,21 @@ export function initSearch() {
     const volume = getActiveVolume()
     const posts = orderedIndexPosts(volume)
     let categorySlug = null
+    let lastVolumeSlug = null
     let groupList = null
     let itemIndex = 0
 
     posts.forEach((post) => {
-      if (post.categorySlug !== categorySlug) {
+      if (post.categorySlug !== categorySlug || post.volumeSlug !== lastVolumeSlug) {
         categorySlug = post.categorySlug
+        lastVolumeSlug = post.volumeSlug
         const group = element("section", "index-group")
         groupList = element("div", "index-group-list")
         groupList.setAttribute("role", "list")
-        group.append(element("h3", "index-group-heading", post.categoryLabel), groupList)
+        const heading = volume
+          ? post.categoryLabel
+          : [ post.categoryLabel, post.volumeLabel ].filter(Boolean).join(" // ")
+        group.append(element("h3", "index-group-heading", heading), groupList)
         indexResults.append(group)
       }
 

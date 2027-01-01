@@ -118,6 +118,8 @@ function categoryForPost(post, categoryBySlug, volumeBySlug) {
   return null
 }
 
+const ALL_TAB = { slug: "all", name: "All" }
+
 function presentCategoryTags(categoryTags, posts) {
   const present = new Set()
 
@@ -130,8 +132,21 @@ function presentCategoryTags(categoryTags, posts) {
   return categoryTags.filter((tag) => present.has(tag.slug))
 }
 
+function volumeTabs(presentTags) {
+  return [ ALL_TAB, ...presentTags ]
+}
+
 function postsForCategory(posts, slug) {
+  if (slug === ALL_TAB.slug) {
+    return posts
+  }
+
   return posts.filter((post) => (post.tags || []).some((tag) => tag.slug === slug))
+}
+
+function effectiveCategoryForPost(post, categoryBySlug, volumeBySlug) {
+  const category = categoryForPost(post, categoryBySlug, volumeBySlug)
+  return category ? category.slug : ""
 }
 
 function buildTabs(tabsNav, tags, hrefFor) {
@@ -473,7 +488,7 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
   setActiveVolume(activeVolume)
 
   const posts = await fetchVolumePosts(activeVolume.slug)
-  const availableTags = presentCategoryTags(categoryTags, posts)
+  const availableTags = volumeTabs(presentCategoryTags(categoryTags, posts))
   const tabs = buildTabs(tabsNav, availableTags, (tag) => {
     if (isStaticSite()) {
       return `?volume=${encodeURIComponent(activeVolume.slug)}&category=${encodeURIComponent(tag.slug)}`
@@ -495,7 +510,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
   const volumePostsCache = new Map()
   const state = {
     volume: null,
-    category: "",
+    category: ALL_TAB.slug,
     posts: [],
     availableTags: [],
     postCache: new Map(),
@@ -622,13 +637,17 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     }
   }
 
+  function availableTabs(posts) {
+    return volumeTabs(presentCategoryTags(categoryTags, posts))
+  }
+
   async function applyVolume(volume, options = {}) {
     const posts = await loadVolumePosts(volume.slug)
-    const available = presentCategoryTags(categoryTags, posts)
+    const available = availableTabs(posts)
     let category = options.category !== undefined ? options.category : state.category
 
     if (!available.some((tag) => tag.slug === category)) {
-      category = available[0] ? available[0].slug : ""
+      category = ALL_TAB.slug
     }
 
     applyState(volume, posts, available, category, { closeRecipe: options.closeRecipe })
@@ -670,15 +689,15 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     state.postCache.set(post.slug, post)
 
     const postVolume = volumeForPost(post, volumeBySlug)
-    const postCategory = categoryForPost(post, categoryBySlug, volumeBySlug)
+    const postCategory = effectiveCategoryForPost(post, categoryBySlug, volumeBySlug)
 
     if (postVolume && postVolume.slug !== state.volume.slug) {
       await applyVolume(postVolume, {
-        category: postCategory ? postCategory.slug : "",
+        category: postCategory,
         closeRecipe: false
       })
-    } else if (postCategory && postCategory.slug !== state.category && state.availableTags.some((tag) => tag.slug === postCategory.slug)) {
-      state.category = postCategory.slug
+    } else if (postCategory && postCategory !== state.category && state.availableTags.some((tag) => tag.slug === postCategory)) {
+      state.category = postCategory
       markTabs(tabs, state.category)
       setMeta()
       fillMarquee(viewportTrack, postsForCategory(state.posts, state.category))
@@ -729,7 +748,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     const requestedRecipe = params.get("recipe") || ""
     let volume = isVolumePath ? volumeBySlug.get(pathTag) : (volumeBySlug.get(requestedVolume) || volumes[0])
     let posts = await loadVolumePosts(volume.slug)
-    let available = presentCategoryTags(categoryTags, posts)
+    let available = availableTabs(posts)
     const wantedCategory = isCategoryPath ? pathTag : requestedCategory
 
     if (isCategoryPath && !available.some((tag) => tag.slug === wantedCategory) && !requestedVolume) {
@@ -737,7 +756,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
 
       for (const candidate of candidates) {
         const candidatePosts = await loadVolumePosts(candidate.slug)
-        const candidateAvailable = presentCategoryTags(categoryTags, candidatePosts)
+        const candidateAvailable = availableTabs(candidatePosts)
 
         if (candidateAvailable.some((tag) => tag.slug === wantedCategory)) {
           volume = candidate
@@ -748,7 +767,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
       }
     }
 
-    let category = available[0] ? available[0].slug : ""
+    let category = ALL_TAB.slug
 
     if (wantedCategory && available.some((tag) => tag.slug === wantedCategory)) {
       category = wantedCategory

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=31">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=33">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
@@ -78,6 +78,7 @@
                         <a href="{{@site.url}}/author/john/">John</a>
                         <a href="{{@site.url}}/authors/">Authors</a>
                         <a href="{{@site.url}}/posts/">Posts</a>
+                        <a href="{{@site.url}}/about/">About</a>
                         <a href="#/share">Share</a>
                         <a href="{{@site.url}}/styleguide/">Styleguide</a>
                     </nav>
@@ -88,7 +89,7 @@
 
     {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=31"></script>
+    <script src="{{asset "built/index.js"}}?v=33"></script>
     {{ghost_foot}}
 </body>
 </html>

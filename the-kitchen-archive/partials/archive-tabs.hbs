@@ -1,5 +1,6 @@
 <nav class="category-tabs" aria-label="Recipe categories"{{#if @custom.volume_tags}} hidden{{/if}}>
     {{#unless @custom.volume_tags}}
+        <a class="tab-btn" href="{{@site.url}}/tag/all/" data-category-tab data-slug="all" data-name="All">All</a>
         {{#if @custom.category_tags}}
             {{#get "tags" filter="slug:[{{@custom.category_tags}}]" order="created_at asc" limit="100" include="count.posts"}}
                 {{#foreach tags}}
