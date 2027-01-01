@@ -1,10 +1,5 @@
 /* Content API helpers shared by the archive, search and inline recipe loader. */
 const LEADING_SLASH = /^\//
-const CATEGORY_LABELS = {
-  "aperitifs-drinks": "Drinks",
-  "savory-provisions": "Savory",
-  "confections-sweets": "Sweets"
-}
 
 function readGhostConfig() {
   const root = document.documentElement
@@ -52,7 +47,7 @@ export function categoryLabel(tag) {
     return ""
   }
 
-  return CATEGORY_LABELS[tag.slug] || tag.name || ""
+  return tag.name || ""
 }
 
 export async function fetchCategoryTags() {

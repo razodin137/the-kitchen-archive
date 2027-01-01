@@ -3,11 +3,6 @@
 /* api.js */
 /* Content API helpers shared by the archive, search and inline recipe loader. */
 const LEADING_SLASH = /^\//
-const CATEGORY_LABELS = {
-  "aperitifs-drinks": "Drinks",
-  "savory-provisions": "Savory",
-  "confections-sweets": "Sweets"
-}
 
 function readGhostConfig() {
   const root = document.documentElement
@@ -55,7 +50,7 @@ function categoryLabel(tag) {
     return ""
   }
 
-  return CATEGORY_LABELS[tag.slug] || tag.name || ""
+  return tag.name || ""
 }
 
 async function fetchCategoryTags() {
@@ -829,7 +824,47 @@ function initArchive() {
   syncFromLocation().catch((error) => console.error(error))
 }
 
+/* shell.js */
+/* Shell behaviour: once the viewport is scrolled down into a recipe, fold the
+ * header and category tabs away so the marquee becomes the top edge. The full
+ * header returns when the viewport is scrolled back to the top. */
+const COLLAPSE_AT = 64
+const REVEAL_AT = 24
+
+function initShell() {
+  const viewport = document.querySelector(".viewport")
+
+  if (!viewport) {
+    return
+  }
+
+  let frame = 0
+
+  function sync() {
+    frame = 0
+    const { scrollTop } = viewport
+
+    if (scrollTop > COLLAPSE_AT) {
+      document.body.classList.add("is-reading")
+    } else if (scrollTop < REVEAL_AT) {
+      document.body.classList.remove("is-reading")
+    }
+  }
+
+  function schedule() {
+    if (frame) {
+      return
+    }
+
+    frame = window.requestAnimationFrame(sync)
+  }
+
+  viewport.addEventListener("scroll", schedule, { passive: true })
+  sync()
+}
+
 /* index.js */
 initRecipe()
 initSearch()
 initArchive()
+initShell()
