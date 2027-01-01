@@ -27,7 +27,16 @@ function volumeHref(volume) {
     return url.pathname + url.search
   }
 
-  return volume.url || `/tag/${encodeURIComponent(volume.slug)}/`
+  /* Public volume tags have a real /tag/<slug>/ archive. Internal tags keep a
+   * URL that resolves but do not expose a public archive, so fall back to the
+   * archive root with ?volume= for them. */
+  const tagUrl = `/tag/${encodeURIComponent(volume.slug)}/`
+
+  if (volume.visibility === "internal") {
+    return `${window.location.pathname}?volume=${encodeURIComponent(volume.slug)}`
+  }
+
+  return volume.url || tagUrl
 }
 
 function applyVolumeBackground(volume) {

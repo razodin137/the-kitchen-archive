@@ -59,6 +59,7 @@ async function main() {
   const apiKey = readAttribute(homeHtml, "data-ghost-key")
   const configuredSlugs = readAttribute(homeHtml, "data-category-tags") || DEFAULT_CATEGORIES
   const volumeSlugs = readAttribute(homeHtml, "data-volume-tags").split(",").map((slug) => slug.trim()).filter(Boolean)
+  const recipeSlugs = readAttribute(homeHtml, "data-recipe-tags").split(",").map((slug) => slug.trim()).filter(Boolean)
   const volumeSet = new Set(volumeSlugs)
   let pageHtml = homeHtml
 
@@ -212,14 +213,27 @@ async function main() {
 
   for (const { post, category, volume } of collected) {
     const featureImage = await downloadImage(post)
-    const tagQuery = volume
-      ? `volume=${volume.slug}&category=${category.slug}`
-      : `category=${category.slug}`
-    const primaryTag = { slug: category.slug, name: category.name, url: `?${tagQuery}` }
-    const url = `?${tagQuery}&recipe=${post.slug}`
-    const postTags = (post.tags || []).map((tag) => ({ slug: tag.slug, name: tag.name }))
+    const isRecipe = recipeSlugs.length === 0
+      ? true
+      : (post.tags || []).some((tag) => recipeSlugs.includes(tag.slug))
+    const queryParts = []
 
-    if (!postTags.some((tag) => tag.slug === category.slug)) {
+    if (volume) {
+      queryParts.push(`volume=${volume.slug}`)
+    }
+
+    if (category) {
+      queryParts.push(`category=${category.slug}`)
+    }
+
+    const tagQuery = queryParts.join("&")
+    const primaryTag = category ? { slug: category.slug, name: category.name, url: `?${tagQuery}` } : null
+    const url = `?${tagQuery}${isRecipe ? `&recipe=${post.slug}` : ""}`
+    const postTags = (post.tags || [])
+      .filter((tag) => tag.visibility !== "internal" && !recipeSlugs.includes(tag.slug))
+      .map((tag) => ({ slug: tag.slug, name: tag.name }))
+
+    if (category && !postTags.some((tag) => tag.slug === category.slug)) {
       postTags.push({ slug: category.slug, name: category.name })
     }
 
@@ -238,7 +252,9 @@ async function main() {
       tags: postTags,
       primary_tag: primaryTag,
       authors: (post.authors || []).map((author) => ({ name: author.name, url: author.url })),
-      published_at: post.published_at || ""
+      published_at: post.published_at || "",
+      access: post.access !== false,
+      recipe: isRecipe
     })
 
     linkBySlug.set(post.slug, url.replaceAll("&", "&amp;"))
@@ -278,6 +294,7 @@ async function main() {
   const dataJson = JSON.stringify({
     tags: staticTags,
     volumeTags,
+    recipeTags: recipeSlugs,
     posts: staticPosts
   }).replaceAll("<", "\\u003c")
   const html = `<!DOCTYPE html>

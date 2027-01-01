@@ -445,7 +445,7 @@ body.home-cover {
   height: 100%;
   padding-top: 100px;
   pointer-events: none;
-  background: rgba(244, 241, 234, 0.98);
+  background: var(--bg-color);
   opacity: 0;
   backdrop-filter: blur(5px);
   transition: opacity 0.4s var(--ease-smooth);
@@ -475,6 +475,17 @@ body.home-cover {
 }
 
 /* SEARCH INPUT */
+.search-modal-title {
+  margin: 0 0 26px;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text-main);
+  text-align: center;
+}
+
 .search-input {
   width: 60%;
   margin-bottom: 60px;
@@ -841,6 +852,88 @@ nav.category-tabs[hidden] {
   margin-top: 8px;
 }
 
+.post-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 20px;
+  background: var(--card-bg);
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+
+.recipe-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.recipe-meta-row:empty {
+  display: none;
+}
+
+.recipe-meta + .post-share {
+  margin-top: -8px;
+}
+
+.default-post-header .post-share {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+
+.post-share-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-main);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transition: color 0.2s ease;
+}
+
+.post-share-button + .post-share-button {
+  border-left: var(--border);
+}
+
+.post-share-button:hover {
+  color: var(--accent);
+}
+
+.post-share-button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.post-share-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  background: var(--card-bg);
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+
+.post-share-menu[hidden] {
+  display: none;
+}
+
 .ingredients-box {
   padding-top: 20px;
   border-top: 1px solid var(--accent);
@@ -894,6 +987,10 @@ ul.ing-list li {
 }
 
 .empty-state[hidden] {
+  display: none;
+}
+
+.viewport[data-archive]:has(.recipe-article, .default-post) .empty-state {
   display: none;
 }
 
@@ -1155,6 +1252,44 @@ ul.ing-list li {
   padding-bottom: 48px;
 }
 
+/* Inline default posts inside the archive viewport scroll as their own sheet,
+ * matching .recipe-article so switching never toggles the viewport scrollbar. */
+.viewport[data-archive] .default-post {
+  height: 100%;
+  overflow-y: auto;
+  opacity: 1;
+  transition: opacity 0.32s ease;
+  scrollbar-width: thin;
+  scrollbar-color: #e0ddd5 transparent;
+}
+
+.viewport[data-archive] .default-post::-webkit-scrollbar {
+  width: 6px;
+}
+
+.viewport[data-archive] .default-post::-webkit-scrollbar-thumb {
+  background: #e0ddd5;
+}
+
+.viewport[data-archive] .default-post.active {
+  position: relative;
+  z-index: 1;
+  background: var(--card-bg);
+}
+
+.viewport[data-archive] .default-post.is-entering {
+  opacity: 0;
+}
+
+.viewport[data-archive] .default-post.is-leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition-delay: 0.08s;
+  opacity: 0;
+}
+
 .default-post-hero {
   margin: 0;
   border-bottom: var(--border);
@@ -1229,6 +1364,27 @@ ul.ing-list li {
 .viewport .default-post-body img {
   max-width: 100%;
   height: auto;
+}
+
+.default-post-gate {
+  padding: 20px 24px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: var(--bg-color);
+  border: var(--border);
+}
+
+/* Ghost cards inside default posts need to stay within the reading column. */
+.default-post-body .kg-card {
+  margin: 24px 0;
+}
+
+.default-post-body .kg-header-card,
+.default-post-body .kg-cta-card {
+  padding: 28px 24px;
 }
 
 /* Supporting pages keep the same paper, type and accent. */
@@ -1384,12 +1540,32 @@ ul.ing-list li {
   text-decoration: none;
 }
 
+.viewport .post-share-menu a {
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-main);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.viewport .post-share-menu a + a {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
 .viewport .post-byline a:hover {
   text-decoration: underline;
 }
 
 .viewport .default-post-meta a:hover {
   text-decoration: underline;
+}
+
+.viewport .post-share-menu a:hover,
+.viewport .post-share-menu a:focus-visible {
+  color: var(--accent);
+  background: rgba(166, 93, 70, 0.06);
 }
 
 .viewport .archive-list a:hover {
@@ -1501,6 +1677,12 @@ ul.ing-list li {
 .kg-width-wide,
 .kg-width-full {
   width: 100%;
+  max-width: 100%;
+}
+
+.default-post-body .kg-width-wide,
+.default-post-body .kg-width-full {
+  width: auto;
   max-width: 100%;
 }
 

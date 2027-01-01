@@ -1,34 +1,14 @@
 {{!< default}}
 {{#post}}
-{{#if @custom.volume_tags}}
-    {{#if @custom.category_tags}}
-        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.volume_tags}}]+tag:[{{@custom.category_tags}}]" limit="1" as |recipeMatches|}}
-            {{#if recipeMatches}}
-                {{> "post-recipe" ..}}
-            {{else}}
-                {{> "post-default" ..}}
-            {{/if}}
-        {{/get}}
-    {{else}}
-        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.volume_tags}}]" limit="1" as |recipeMatches|}}
-            {{#if recipeMatches}}
-                {{> "post-recipe" ..}}
-            {{else}}
-                {{> "post-default" ..}}
-            {{/if}}
-        {{/get}}
-    {{/if}}
+{{#if @custom.recipe_tags}}
+    {{#get "posts" filter="id:{{id}}+tag:[{{@custom.recipe_tags}}]" limit="1" as |recipeMatches|}}
+        {{#if recipeMatches}}
+            {{> "post-recipe" ..}}
+        {{else}}
+            {{> "post-default" ..}}
+        {{/if}}
+    {{/get}}
 {{else}}
-    {{#if @custom.category_tags}}
-        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.category_tags}}]" limit="1" as |recipeMatches|}}
-            {{#if recipeMatches}}
-                {{> "post-recipe" ..}}
-            {{else}}
-                {{> "post-default" ..}}
-            {{/if}}
-        {{/get}}
-    {{else}}
-        {{> "post-recipe"}}
-    {{/if}}
+    {{> "post-default"}}
 {{/if}}
 {{/post}}

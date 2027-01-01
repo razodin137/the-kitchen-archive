@@ -1,8 +1,10 @@
 <article id="recipe-view" class="recipe-article active" data-recipe data-recipe-slug="{{slug}}" data-post-id="{{id}}" data-comment-id="{{comment_id}}" data-tag-slugs="{{#foreach tags}}{{slug}} {{/foreach}}"{{#if comments}} data-comments="true"{{/if}}{{#if primary_tag}} data-category-slug="{{primary_tag.slug}}"{{/if}}>
-    {{#if feature_image}}
-        <img class="recipe-hero" src="{{img_url feature_image}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
-    {{else}}
-        <div class="recipe-hero recipe-hero--plate" aria-hidden="true">{{title}}</div>
+    {{#if @custom.show_feature_image}}
+        {{#if feature_image}}
+            <img class="recipe-hero" src="{{img_url feature_image}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
+        {{else}}
+            <div class="recipe-hero recipe-hero--plate" aria-hidden="true">{{title}}</div>
+        {{/if}}
     {{/if}}
     <div class="recipe-body">
         <div class="left-col">
@@ -24,6 +26,12 @@
                     {{/if}}
                 {{/if}}
             </div>
+            <div class="default-post-meta recipe-meta-row" data-recipe-category-row>
+                {{#foreach tags visibility="public"}}
+                    <a class="default-post-meta-item" href="{{url}}" data-tag-slug="{{slug}}">{{name}}</a>
+                {{/foreach}}
+            </div>
+            {{> "post-share"}}
             <div data-recipe-ingredients></div>
         </div>
         <div class="right-col method-box" data-recipe-method>

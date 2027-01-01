@@ -93,8 +93,30 @@ export function splitRecipeContent(article) {
   methodBox.replaceChildren(methodTitle, methodText)
 }
 
+function filterRecipeCategoryRow(article) {
+  const row = article.querySelector("[data-recipe-category-row]")
+
+  if (!row) {
+    return
+  }
+
+  const volumeSlugs = new Set(
+    (document.documentElement.dataset.volumeTags || "")
+      .split(",")
+      .map((slug) => slug.trim())
+      .filter(Boolean)
+  )
+
+  for (const link of [ ...row.querySelectorAll("[data-tag-slug]") ]) {
+    if (volumeSlugs.has(link.dataset.tagSlug)) {
+      link.remove()
+    }
+  }
+}
+
 export function initRecipe() {
   document.querySelectorAll("[data-recipe]").forEach((article) => {
     splitRecipeContent(article)
+    filterRecipeCategoryRow(article)
   })
 }

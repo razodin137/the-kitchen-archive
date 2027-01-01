@@ -1,4 +1,4 @@
-import { categoryLabel } from "./api.js"
+import { categoryLabel, categoryTagForPost, volumeTagSlugs } from "./api.js"
 import { splitRecipeContent } from "./recipe.js"
 
 /* DOM builders for the pieces rendered inline from Content API responses. */
@@ -17,11 +17,7 @@ export function element(tag, className, text) {
 }
 
 function recipeCategory(post) {
-  if (post.primary_tag) {
-    return post.primary_tag
-  }
-
-  return post.tags && post.tags[0] ? post.tags[0] : null
+  return categoryTagForPost(post) || (post.tags && post.tags[0] ? post.tags[0] : null)
 }
 
 /* The show_authors theme setting arrives as a data attribute; a missing
@@ -32,6 +28,78 @@ function authorsEnabled() {
 
 function datesEnabled() {
   return document.documentElement.dataset.showDate !== "false"
+}
+
+function featureImagesEnabled() {
+  return document.documentElement.dataset.showFeatureImage !== "false"
+}
+
+function shareEnabled() {
+  return document.documentElement.dataset.showShare !== "false"
+}
+
+function renderPostShare(post) {
+  const share = element("div", "post-share")
+  share.dataset.postShare = ""
+  share.dataset.shareUrl = post.url || ""
+  share.dataset.shareTitle = post.title || ""
+
+  const toggle = element("button", "post-share-button", "Share")
+  toggle.type = "button"
+  toggle.dataset.shareToggle = ""
+  toggle.setAttribute("aria-expanded", "false")
+  toggle.setAttribute("aria-haspopup", "true")
+
+  const copy = element("button", "post-share-button", "Copy link")
+  copy.type = "button"
+  copy.dataset.copyLink = ""
+
+  const menu = element("div", "post-share-menu")
+  menu.dataset.shareMenu = ""
+  menu.hidden = true
+
+  const networks = [
+    [ "x", "X / Twitter", true ],
+    [ "facebook", "Facebook", true ],
+    [ "linkedin", "LinkedIn", true ],
+    [ "threads", "Threads", true ],
+    [ "email", "Email", false ]
+  ]
+
+  networks.forEach(([ network, label, external ]) => {
+    const link = element("a", "", label)
+    link.href = "#"
+    link.dataset.shareNetwork = network
+
+    if (external) {
+      link.target = "_blank"
+      link.rel = "noopener noreferrer"
+    }
+
+    menu.append(link)
+  })
+
+  share.append(toggle, copy, menu)
+  return share
+}
+
+function renderRecipeMetaRow(post, category) {
+  if (!category || category.visibility === "internal") {
+    return null
+  }
+
+  const row = element("div", "default-post-meta recipe-meta-row")
+  row.dataset.recipeCategoryRow = ""
+  const link = element("a", "default-post-meta-item", category.name)
+  const isStatic = !!window.KITCHEN_ARCHIVE_DATA
+
+  link.href = isStatic
+    ? `?category=${encodeURIComponent(category.slug)}`
+    : (category.url || `/tag/${encodeURIComponent(category.slug)}/`)
+  link.dataset.tagSlug = category.slug
+  row.append(link)
+
+  return row
 }
 
 function formatPublishedDate(value) {
@@ -111,15 +179,17 @@ export function renderRecipeElement(post) {
     article.dataset.categorySlug = category.slug
   }
 
-  if (post.feature_image) {
-    const image = element("img", "recipe-hero")
-    image.src = post.feature_image
-    image.alt = post.feature_image_alt || post.title
-    article.append(image)
-  } else {
-    const plate = element("div", "recipe-hero recipe-hero--plate", post.title)
-    plate.setAttribute("aria-hidden", "true")
-    article.append(plate)
+  if (featureImagesEnabled()) {
+    if (post.feature_image) {
+      const image = element("img", "recipe-hero")
+      image.src = post.feature_image
+      image.alt = post.feature_image_alt || post.title
+      article.append(image)
+    } else {
+      const plate = element("div", "recipe-hero recipe-hero--plate", post.title)
+      plate.setAttribute("aria-hidden", "true")
+      article.append(plate)
+    }
   }
 
   const body = element("div", "recipe-body")
@@ -131,6 +201,16 @@ export function renderRecipeElement(post) {
   meta.append(title)
   appendPostByline(meta, post, "post-byline recipe-author")
   left.append(meta)
+
+  const recipeMeta = renderRecipeMetaRow(post, category)
+
+  if (recipeMeta) {
+    left.append(recipeMeta)
+  }
+
+  if (shareEnabled()) {
+    left.append(renderPostShare(post))
+  }
 
   const ingredients = element("div")
   ingredients.dataset.recipeIngredients = ""
@@ -148,6 +228,108 @@ export function renderRecipeElement(post) {
   article.append(body)
   splitRecipeContent(article)
 
+  return article
+}
+
+function renderDefaultPostHeader(post) {
+  const header = element("div", "default-post-header")
+  const title = element("h1", "", post.title)
+  header.append(title)
+
+  if (authorsEnabled()) {
+    const authors = post.authors || []
+
+    if (authors.length > 0) {
+      const byline = element("p", "post-byline default-post-byline")
+      byline.append(element("span", "post-byline-label", "by"), " ")
+
+      authors.forEach((author, index) => {
+        if (index > 0) {
+          byline.append(", ")
+        }
+
+        if (author.url) {
+          const link = element("a", "", author.name)
+          link.href = author.url
+          byline.append(link)
+        } else {
+          byline.append(author.name)
+        }
+      })
+
+      header.append(byline)
+    }
+  }
+
+  const meta = element("div", "default-post-meta")
+
+  if (datesEnabled()) {
+    const label = formatPublishedDate(post.published_at)
+    const time = element("time", "default-post-meta-item", label)
+
+    time.dateTime = new Date(post.published_at).toISOString().slice(0, 10)
+    meta.append(time)
+  }
+
+  const volumeSlugs = new Set(volumeTagSlugs())
+
+  for (const tag of post.tags || []) {
+    if (tag.visibility !== "internal" && !volumeSlugs.has(tag.slug)) {
+      const link = element("a", "default-post-meta-item", tag.name)
+      link.href = tag.url || `/tag/${encodeURIComponent(tag.slug)}/`
+      meta.append(link)
+    }
+  }
+
+  if (meta.childElementCount > 0) {
+    header.append(meta)
+  }
+
+  if (shareEnabled()) {
+    header.append(renderPostShare(post))
+  }
+
+  return header
+}
+
+function renderDefaultPostBody(post) {
+  const body = element("div", "default-post-body")
+
+  if (post.html) {
+    body.innerHTML = post.html
+  } else if (post.access === false) {
+    const gate = element("p", "default-post-gate", "This post is for subscribers only.")
+    body.append(gate)
+  }
+
+  return body
+}
+
+/* Build the same markup as partials/post-default.hbs inside the archive
+ * viewport, so prose posts in a volume keep their editorial layout instead
+ * of being squeezed into the recipe grid. */
+export function renderDefaultPostElement(post) {
+  const article = element("article", "default-post")
+  article.dataset.postView = ""
+  article.dataset.postSlug = post.slug
+  article.dataset.postId = post.id || ""
+  article.dataset.commentId = post.comment_id || ""
+  article.dataset.tagSlugs = (post.tags || []).map((tag) => tag.slug).join(" ")
+
+  if (post.comments) {
+    article.dataset.comments = "true"
+  }
+
+  if (featureImagesEnabled() && post.feature_image) {
+    const figure = element("figure", "default-post-hero")
+    const image = element("img")
+    image.src = post.feature_image
+    image.alt = post.feature_image_alt || post.title
+    figure.append(image)
+    article.append(figure)
+  }
+
+  article.append(renderDefaultPostHeader(post), renderDefaultPostBody(post))
   return article
 }
 

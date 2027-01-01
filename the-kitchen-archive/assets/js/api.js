@@ -71,6 +71,55 @@ function categoryTagSlugs() {
     .filter((slug) => !volumes.has(slug))
 }
 
+export function recipeTagSlugs() {
+  const archive = staticArchive()
+
+  if (archive && Array.isArray(archive.recipeTags)) {
+    return archive.recipeTags.filter(Boolean)
+  }
+
+  return parseSlugList(document.documentElement.dataset.recipeTags)
+}
+
+export function postTagSlugs(post) {
+  return (post && post.tags ? post.tags : []).map((tag) => tag.slug).filter(Boolean)
+}
+
+export function isRecipePost(post) {
+  if (post && typeof post.recipe === "boolean") {
+    return post.recipe
+  }
+
+  const recipeSlugs = recipeTagSlugs()
+  const tagSlugs = postTagSlugs(post)
+
+  return recipeSlugs.some((slug) => tagSlugs.includes(slug))
+}
+
+export function volumeSlugsForPost(post, volumeSlugs) {
+  const volumes = new Set(volumeSlugs)
+
+  return postTagSlugs(post).filter((slug) => volumes.has(slug))
+}
+
+export function isPostInVolume(post) {
+  return volumeSlugsForPost(post, volumeTagSlugs()).length > 0
+}
+
+export function categoryTagForPost(post) {
+  const volumes = new Set(volumeTagSlugs())
+  const recipeSlugs = new Set(recipeTagSlugs())
+  const tags = (post && post.tags ? post.tags : []).filter((tag) => {
+    return tag.visibility !== "internal" && !volumes.has(tag.slug) && !recipeSlugs.has(tag.slug)
+  })
+
+  if (post && post.primary_tag && tags.some((tag) => tag.slug === post.primary_tag.slug)) {
+    return tags.find((tag) => tag.slug === post.primary_tag.slug)
+  }
+
+  return tags[0] || null
+}
+
 export function categoryLabel(tag) {
   if (!tag) {
     return ""
@@ -155,6 +204,12 @@ export async function fetchVolumePosts(slug) {
   }))
 
   return data.posts || []
+}
+
+export async function fetchVolumeArchivePosts(slug) {
+  const posts = await fetchVolumePosts(slug)
+
+  return posts.filter((post) => isPostInVolume(post))
 }
 
 export async function fetchPostsForTag(slug) {

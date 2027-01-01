@@ -1,0 +1,13 @@
+{{#if @custom.show_share}}
+    <div class="post-share" data-post-share data-share-url="{{url}}" data-share-title="{{title}}">
+        <button class="post-share-button" type="button" data-share-toggle aria-expanded="false" aria-haspopup="true">Share</button>
+        <button class="post-share-button" type="button" data-copy-link>Copy link</button>
+        <div class="post-share-menu" data-share-menu hidden>
+            <a href="#" data-share-network="x" target="_blank" rel="noopener noreferrer">X / Twitter</a>
+            <a href="#" data-share-network="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+            <a href="#" data-share-network="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="#" data-share-network="threads" target="_blank" rel="noopener noreferrer">Threads</a>
+            <a href="#" data-share-network="email">Email</a>
+        </div>
+    </div>
+{{/if}}

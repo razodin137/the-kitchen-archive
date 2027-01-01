@@ -1,6 +1,6 @@
-import { fetchCategoryTags, fetchPostBySlug, fetchPostsForTag, fetchTagBySlug, fetchVolumePosts, fetchVolumeTags, stripHtml } from "./api.js"
+import { fetchCategoryTags, fetchPostBySlug, fetchPostsForTag, fetchTagBySlug, fetchVolumeArchivePosts, fetchVolumeTags, isRecipePost, stripHtml } from "./api.js"
 import { hideComments, syncComments } from "./comments.js"
-import { element, renderRecipeElement } from "./render.js"
+import { element, renderDefaultPostElement, renderRecipeElement } from "./render.js"
 import { setActiveVolume } from "./volumes.js"
 
 /* Artifact behaviour: category tabs swap the marquee and, when a volume is
@@ -25,7 +25,7 @@ function markLeaving(article) {
 }
 
 function swapRecipe(viewport, article) {
-  const previous = [ ...viewport.querySelectorAll(".recipe-article:not(.is-leaving)") ]
+  const previous = [ ...viewport.querySelectorAll(".recipe-article:not(.is-leaving), .default-post:not(.is-leaving)") ]
 
   article.classList.add("is-entering")
   viewport.append(article)
@@ -44,6 +44,10 @@ function swapRecipe(viewport, article) {
   })
 }
 
+function renderPostElement(post) {
+  return isRecipePost(post) ? renderRecipeElement(post) : renderDefaultPostElement(post)
+}
+
 function markTabs(tabs, slug) {
   for (const tab of tabs) {
     const isActive = tab.dataset.slug === slug
@@ -57,16 +61,24 @@ function markTabs(tabs, slug) {
   }
 }
 
+function postViewArticle(root = document) {
+  return root.querySelector("[data-recipe], [data-post-view]")
+}
+
+function articleSlug(article) {
+  return article ? article.dataset.recipeSlug || article.dataset.postSlug || "" : ""
+}
+
 function staticTabSlug() {
   const page = document.querySelector("[data-recipe-page]")
-  const recipe = document.querySelector("[data-recipe]")
+  const article = postViewArticle()
 
   if (page && page.dataset.activeCategory) {
     return page.dataset.activeCategory
   }
 
-  if (recipe && recipe.dataset.categorySlug) {
-    return recipe.dataset.categorySlug
+  if (article && article.dataset.categorySlug) {
+    return article.dataset.categorySlug
   }
 
   const match = window.location.pathname.match(TAG_PATH)
@@ -325,10 +337,10 @@ function initPostPageArrows(posts, slug) {
 }
 
 function initLegacyPostPage(recipePage, tabs, viewportTrack) {
-  const article = recipePage.querySelector("[data-recipe]")
+  const article = postViewArticle(recipePage)
 
   markTabs(tabs, staticTabSlug())
-  initPostPageArrows(marqueeRecipeLinks(viewportTrack), article ? article.dataset.recipeSlug : "")
+  initPostPageArrows(marqueeRecipeLinks(viewportTrack), articleSlug(article))
 }
 
 export function initArchive() {
@@ -467,7 +479,7 @@ function initLegacyArchive(archive, tabs) {
   }
 
   function showEmptyState() {
-    const current = viewport.querySelector(".recipe-article")
+    const current = viewport.querySelector(".recipe-article, .default-post")
 
     if (current) {
       markLeaving(current)
@@ -510,7 +522,7 @@ function initLegacyArchive(archive, tabs) {
 
     window.clearTimeout(loadTimer)
     loadTimer = window.setTimeout(() => {
-      const article = renderRecipeElement(post)
+      const article = renderPostElement(post)
 
       swapRecipe(viewport, article)
       syncComments(article)
@@ -629,14 +641,14 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
   const categoryTags = await fetchCategoryTags()
   const categoryBySlug = new Map(categoryTags.map((tag) => [ tag.slug, tag ]))
   const volumeBySlug = new Map(volumes.map((volume) => [ volume.slug, volume ]))
-  const article = recipePage.querySelector("[data-recipe]")
+  const article = postViewArticle(recipePage)
   const tagSlugs = article ? (article.dataset.tagSlugs || "").split(WHITESPACE).filter(Boolean) : []
   let activeVolume = volumeBySlug.get(tagSlugs.find((slug) => volumeBySlug.has(slug)) || "")
   let activeCategory = tagSlugs.find((slug) => categoryBySlug.has(slug) && !volumeBySlug.has(slug)) || ""
 
-  if (!activeVolume && article && article.dataset.recipeSlug) {
+  if (!activeVolume && articleSlug(article)) {
     try {
-      const post = await fetchPostBySlug(article.dataset.recipeSlug)
+      const post = await fetchPostBySlug(articleSlug(article))
       const postVolume = volumeForPost(post, volumeBySlug)
       const postCategory = categoryForPost(post, categoryBySlug, volumeBySlug)
 
@@ -658,7 +670,7 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
 
   setActiveVolume(activeVolume)
 
-  const posts = await fetchVolumePosts(activeVolume.slug)
+  const posts = await fetchVolumeArchivePosts(activeVolume.slug)
   const availableTags = volumeTabs(presentCategoryTags(categoryTags, posts))
   const tabs = buildTabs(tabsNav, availableTags, (tag) => {
     const category = tag.slug === ALL_TAB.slug ? "" : tag.slug
@@ -671,11 +683,11 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
   })
 
   const categoryPosts = postsForCategory(posts, activeCategory)
-  const articleSlug = article ? article.dataset.recipeSlug : ""
+  const currentSlug = articleSlug(article)
 
   markTabs(tabs, activeCategory)
   fillMarquee(viewportTrack, categoryPosts)
-  initPostPageArrows(categoryPosts, articleSlug)
+  initPostPageArrows(categoryPosts, currentSlug)
 }
 
 async function initVolumeArchiveOrTag(archive, tabsNav, viewportTrack, volumes) {
@@ -827,7 +839,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
       return Promise.resolve(volumePostsCache.get(slug))
     }
 
-    return fetchVolumePosts(slug).then((posts) => {
+    return fetchVolumeArchivePosts(slug).then((posts) => {
       volumePostsCache.set(slug, posts)
 
       for (const post of posts) {
@@ -912,7 +924,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
   }
 
   function showEmptyState() {
-    const current = viewport.querySelector(".recipe-article")
+    const current = viewport.querySelector(".recipe-article, .default-post")
 
     if (current) {
       markLeaving(current)
@@ -1026,7 +1038,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
 
     window.clearTimeout(loadTimer)
     loadTimer = window.setTimeout(() => {
-      const article = renderRecipeElement(post)
+      const article = renderPostElement(post)
 
       swapRecipe(viewport, article)
       syncComments(article)

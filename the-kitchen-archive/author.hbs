@@ -33,70 +33,32 @@
             </div>
         </div>
 
-        {{#if @custom.volume_tags}}
-            {{#if @custom.category_tags}}
-                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Recipes</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.volume_tags}}],authors:{{slug}}+tag:-[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Browse the author's writings</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-            {{else}}
-                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Recipes</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.volume_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Browse the author's writings</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-            {{/if}}
+        {{#if @custom.recipe_tags}}
+            {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.recipe_tags}}]" order="published_at desc" limit="100"}}
+                {{#if posts}}
+                    <section class="author-section">
+                        <h2 class="author-section-title">Recipes</h2>
+                        {{> "author-posts"}}
+                    </section>
+                {{/if}}
+            {{/get}}
+            {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.recipe_tags}}]" order="published_at desc" limit="100"}}
+                {{#if posts}}
+                    <section class="author-section">
+                        <h2 class="author-section-title">Browse the author's writings</h2>
+                        {{> "author-posts"}}
+                    </section>
+                {{/if}}
+            {{/get}}
         {{else}}
-            {{#if @custom.category_tags}}
-                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Recipes</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Browse the author's writings</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-            {{else}}
-                {{#get "posts" filter="authors:{{slug}}" order="published_at desc" limit="100"}}
-                    {{#if posts}}
-                        <section class="author-section">
-                            <h2 class="author-section-title">Recipes</h2>
-                            {{> "author-posts"}}
-                        </section>
-                    {{/if}}
-                {{/get}}
-            {{/if}}
+            {{#get "posts" filter="authors:{{slug}}" order="published_at desc" limit="100"}}
+                {{#if posts}}
+                    <section class="author-section">
+                        <h2 class="author-section-title">Browse the author's writings</h2>
+                        {{> "author-posts"}}
+                    </section>
+                {{/if}}
+            {{/get}}
         {{/if}}
     </div>
 </main>

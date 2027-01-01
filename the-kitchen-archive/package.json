@@ -57,6 +57,11 @@
                 "default": "",
                 "description": "Tag slugs for the category tabs, in order. Empty uses all public tags."
             },
+            "recipe_tags": {
+                "type": "text",
+                "default": "recipe,hash-recipe",
+                "description": "Comma-separated tag slugs that mark a post as a recipe. Public and internal (#recipe) tags both work."
+            },
             "background_color": {
                 "type": "color",
                 "default": "#F4F1EA",
@@ -71,6 +76,16 @@
                 "type": "boolean",
                 "default": true,
                 "description": "Show the published date on recipes and default posts."
+            },
+            "show_feature_image": {
+                "type": "boolean",
+                "default": true,
+                "description": "Show feature image heroes on recipes and default posts."
+            },
+            "show_share": {
+                "type": "boolean",
+                "default": true,
+                "description": "Show share and copy-link buttons in post heads."
             }
         }
     }

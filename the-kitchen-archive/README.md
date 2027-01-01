@@ -15,17 +15,19 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 ## What it does
 
 - **Cover homepage.** `/` is a minimal centered hero: **The Kitchen Archive**, `EST. 2025` and the `// Volumes:` picker directly below it. In the top-right, the magnifying glass opens the custom-styled Ghost full-site search and **Index** opens the full-site recipe index. Choosing a volume opens its landing page. Scrolling down past the hero reveals the site footer. Volume pages use the same top-right magnifier and **Index** controls; there **Index** opens the volume's own recipe index. The header/footer brand links return to this cover; with **Volume tags** empty, `/` falls back to the single archive.
-- **Volumes are public tags.** List volume tag slugs in **Volume tags** (for example `vol1,vol2`). The tag name is the dropdown label and the tag's **Accent color** becomes the page background while that volume is active. Leaving the setting empty keeps the single-archive layout. Each volume has a landing page at `/tag/<vol>/`.
+- **Volumes are any tags, public or internal.** List volume tag slugs in **Volume tags** (for example `vol1,vol2` or `hash-vol1,hash-vol2`). Public volume tags get a `/tag/<slug>/` landing page automatically; internal `#` tags stay out of post output and links and use the archive root with `?volume=<slug>` instead. The tag name is the dropdown label and the tag's **Accent color** becomes the page background while that volume is active. Leaving the setting empty keeps the single-archive layout.
 - **Tags are categories, scoped per volume.** **Category tags** is the master allowlist. Each volume starts with an **All** tab that lists every post in the volume (including uncategorized posts), followed by the allowlisted public categories that have at least one post in that volume, in allowlist order. Empty **Category tags** uses every public tag except the volume tags. Tabs swap only the marquee; they do not open a recipe.
 - **Recipes are posts.** The marquee lists the active volume/category's posts, newest first, in three copies so it scrolls continuously. Clicking a marquee item crossfades the recipe into the viewport after 300 ms, over the previous recipe rather than through an empty stage. The URL updates to `/tag/<vol>/?category=<tag>&recipe=<slug>` (or `/tag/<category>/?volume=<vol>&recipe=<slug>` on a category page). While a category is active, `ArrowLeft` and `ArrowRight` step to the previous and next recipe in that category, wrapping at the ends; with **All** selected, they cycle through every post in the volume and keep **All** selected; from the empty viewport, `ArrowRight` opens the first recipe and `ArrowLeft` opens the last. Direct recipe pages follow the same keys to the neighbouring recipe page.
 - **Volume picker.** On the cover homepage the dropdown reads `Volumes:` by default with a small caret; on volume pages the meta line under the header title becomes `EST. 2025 // Vol. I` with the same caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background and is server-rendered into `<head>` on the tag page for a flash-free first paint. The Index and Search overlays inherit the same background color, while the cover and default pages keep the theme's default background and accent. With **Volume tags** empty, the static archive issue line is shown.
 - **Generic tag pages.** Every non-volume tag (`/tag/<slug>/`), allowlisted or not, renders its own view: tag name, description, optional feature image and a card grid of every post with that tag across volumes, plus a quiet empty note when the tag has no posts. No archive tabs, marquee, recipe swap state or volume picker; search category results link here.
-- **One Ghost post body, two columns.** Recipe posts use two headings — `Ingredients` (a bulleted list) then `Preparation` (paragraphs). The theme splits them into the artifact's Ingredients and Preparation columns. Accepted heading aliases: `Ingredient`; `Method`, `Directions`, `Instructions`.
-- **Default post view.** Posts outside the structure — missing a configured volume tag or an allowlisted category — get a dedicated editorial layout inside the paper viewport: a full-bleed feature image, then a centered 65ch reading column with the title, an author byline under it, a small date/tag meta row and the body, without tabs, marquee or recipe split. Author, page and error views also hide the volume picker and use the theme's default background color and accent.
+- **Recipes are tagged, not inferred.** A post renders as a recipe only when it carries one of the slugs in **Recipe tags** (for example `recipe,hash-recipe`; public `recipe` and internal `#recipe` both work). Post pages and inline archive posts use that single signal. Recipes split Ghost post content at the `Ingredients` and `Preparation` headings into the artifact's columns. Accepted heading aliases: `Ingredient`; `Method`, `Directions`, `Instructions`.
+- **Default post view.** Any post without a recipe tag gets a dedicated editorial layout inside the paper viewport: a full-bleed feature image, then a centered 65ch reading column with the title, an author byline under it, a small date/tag meta row and the body, without recipe split. This applies to direct post pages, and inside a volume archive the same default-post layout opens in the viewport instead of the recipe grid; gated posts with empty Content API HTML show a subscriber-only note. Author, page and error views also hide the volume picker and use the theme's default background color and accent.
 - **Optional author bylines.** The **Show authors** theme toggle (on by default) renders `by {author}` on the right beside the recipe title and under the title on default posts. Turn it off to hide authors from post content.
 - **Optional published dates.** The **Show dates** theme toggle (on by default) prints the published date under the recipe title and in the default-post meta row. Turn it off to hide dates from post content while keeping tags and other meta.
+- **Optional feature images.** The **Show feature images** theme toggle (on by default) renders recipe heroes and default-post feature images; turn it off for a text-only archive.
+- **Per-post share card.** The **Show share buttons** theme toggle (on by default) adds Share and Copy link buttons to the head of recipes and default posts. Share opens a small menu for X / Twitter, Facebook, LinkedIn, Threads and Email; Copy link copies the post URL and confirms with `Copied`.
 - **Footer reference links (temporary clutter).** The footer includes Home, John (`/author/john/`), Authors (`/authors/`), Posts (`/posts/`), About (`/about/`), Share (`#/share`, Ghost's native share modal) and Styleguide (`/styleguide/`). The Authors page lists every site author and post count; Posts lists every published post including those outside categories/volumes; About renders a Ghost page through the default page view; Styleguide is a reference page for headings, inline text, controls, native Ghost cards and the theme's own components (volume menu, category tabs, marquee link, comments drawer and author card), rendering populated page content in place of the built-in reference.
-- **Author pages separate recipes from other writings.** Author archives open with a compact author row (avatar, name, bio), an optional cover image, and the author's profile details — location, website, post count and social accounts. Below are a **Recipes** section for posts matching the configured volume + category structure and a **Browse the author's writings** section for the author's other posts. Each section renders only when it has posts.
+- **Author pages separate recipes from other writings.** Author archives open with a compact author row (avatar, name, bio), an optional cover image, and the author's profile details — location, website, post count and social accounts. Below are a **Recipes** section for posts carrying a **Recipe tags** slug and a **Browse the author's writings** section for the author's other posts. Each section renders only when it has posts.
 - **Direct pages match the archive.** `/<slug>/` renders the same header, tabs, marquee and paper viewport with that recipe already open. `/tag/<slug>/` renders the same shell with that category active and the empty viewport state.
 - **Search and Recipes Index.** Search uses Ghost's full-site search index for archives, categories and authors, rendered in the theme's modal with a visible `Search The Archives` heading and the placeholder `Search Archives, Categories, and Authors`; `/` or `⌘K` opens it and `Esc` closes it. The heading makes clear search stays full-site even when the modal inherits a volume's background color. On the cover homepage, Recipes Index covers the full site, grouped by category then volume with `Volume // Tasting note` meta. On volume pages it is scoped to the active volume, titled `Index - Vol. I`, and grouped under gentle category subheadings in allowlist order (newest first within each category), showing `Tasting note` meta. Both modals inherit the active page background color. Both use Ghost's Content API, so they work on every page.
 - **Native comments drawer.** Scrolling past the end of the recipe box slides up a separate "Join the conversation" box with the Ghost comment count, above the colophon footer. Expanding it lazily mounts Ghost's native comments UI for the active recipe: logged-out readers see the default Ghost sign-up CTA through Portal, signed-in members get the thread and composer. Inline recipe switches remount it for the new post, and the box stays hidden when comments are off or the post is inaccessible.
@@ -36,38 +38,42 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 
 1. Upload `dist/the-kitchen-archive.zip` in Ghost Admin → Settings → Design & branding → Change theme → **Upload theme**, then activate.
 2. Set **Category tags** (Settings → Design & branding → Theme settings) to the master tag slug allowlist for tabs, in order: `aperitifs-drinks,savory-provisions,confections-sweets`. Leave it empty to use every public tag except volumes.
-3. Set **Archive issue** to the meta prefix under the site title, e.g. `EST. 2025`, and optionally **Volume tags** to the public volume tag slugs in dropdown order, e.g. `vol1,vol2`. Leave **Volume tags** empty for the single-archive layout.
-4. Create one public tag per volume (for example `Vol. I` / `vol1` and `Vol. II` / `vol2`), choose an **Accent color** in each tag's settings for its page background, and give each recipe exactly one volume tag with its category as primary tag.
-5. Set the site title to `The Kitchen Archive` and the background color to `#F4F1EA` (fallback when a volume tag has no Accent color).
-6. Enable Ghost's built-in comments in Ghost Admin (Membership → Comments) so the comments drawer appears on recipe pages.
-7. Create Ghost pages at `/authors/`, `/posts/` and `/styleguide/`. Their slugs select `page-authors.hbs`, `page-posts.hbs` and `page-styleguide.hbs` automatically; the pages can have empty content because the templates render the lists themselves. `/styleguide/` renders the built-in reference when empty and renders the page's own content when populated.
+3. Set **Recipe tags** to the tag slugs that mark a post as a recipe, e.g. `recipe,hash-recipe` — list both if some recipes use a public `Recipe` tag and others an internal `#Recipe` tag.
+4. Set **Archive issue** to the meta prefix under the site title, e.g. `EST. 2025`, and optionally **Volume tags** to the volume tag slugs in dropdown order, e.g. `vol1,vol2` or `hash-vol1,hash-vol2`. Leave **Volume tags** empty for the single-archive layout.
+5. Create one tag per volume (public for a `/tag/<vol>/` landing page, or internal `#` to keep the volume itself out of public tag output), choose an **Accent color** in each tag's settings for its page background, and give each recipe exactly one volume tag with its category as primary tag.
+6. Set the site title to `The Kitchen Archive` and the background color to `#F4F1EA` (fallback when a volume tag has no Accent color).
+7. Enable Ghost's built-in comments in Ghost Admin (Membership → Comments) so the comments drawer appears on recipe pages.
+8. Create Ghost pages at `/authors/`, `/posts/` and `/styleguide/`. Their slugs select `page-authors.hbs`, `page-posts.hbs` and `page-styleguide.hbs` automatically; the pages can have empty content because the templates render the lists themselves. `/styleguide/` renders the built-in reference when empty and renders the page's own content when populated.
 
 ## Content conventions
 
-| You want                    | Do this                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| a category tab              | a public tag; list its slug in **Category tags**, or leave that setting empty               |
-| a volume                    | a public tag whose slug is listed in **Volume tags**; give each recipe exactly one          |
-| a volume background color   | the volume tag's **Accent color** in Ghost tag settings                                     |
-| a recipe                    | a published post whose **primary tag** is the category, tagged with its volume              |
-| a default post              | any post without a volume tag or without an allowlisted category                            |
-| the tasting note            | post **Custom excerpt** in caps, e.g. `BOURBON / SMOKE`                                     |
-| the hero                    | post **Feature image**                                                                      |
-| ingredients and method      | post body: `<h2>Ingredients</h2>` + bulleted list, then `<h2>Preparation</h2>` + paragraphs |
-| the category of the marquee | tags; posts inside a category are ordered by publish date, newest first                     |
+| You want                    | Do this                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| a category tab              | a public tag; list its slug in **Category tags**, or leave that setting empty                                                                 |
+| a volume                    | a public or internal (`#`) tag whose slug is listed in **Volume tags**; give each recipe exactly one                                          |
+| a volume background color   | the volume tag's **Accent color** in Ghost tag settings                                                                                       |
+| a recipe                    | a published post carrying a **Recipe tags** slug (public `recipe` or internal `#recipe`), with its category as primary tag and its volume tag |
+| a default post              | any post without a recipe tag                                                                                                                 |
+| the tasting note            | post **Custom excerpt** in caps, e.g. `BOURBON / SMOKE`                                                                                       |
+| the hero                    | post **Feature image**                                                                                                                        |
+| ingredients and method      | post body: `<h2>Ingredients</h2>` + bulleted list, then `<h2>Preparation</h2>` + paragraphs                                                   |
+| the category of the marquee | tags; posts inside a category are ordered by publish date, newest first                                                                       |
 
 The homepage starts on the empty-state line, `Select a recipe from the menu above...`, exactly like the artifact. Clicking a marquee item opens the recipe.
 
 ## Theme settings
 
-| Setting            | Type    | Default     | Notes                                                                                 |
-| ------------------ | ------- | ----------- | ------------------------------------------------------------------------------------- |
-| `archive_issue`    | text    | `EST. 2025` | Small meta prefix under the site title; the volume label follows after `//`           |
-| `volume_tags`      | text    | empty       | Comma-separated public volume tag slugs in dropdown order; empty = no volumes         |
-| `category_tags`    | text    | empty       | Comma-separated master tag slugs for tabs; empty = all public tags except volume tags |
-| `background_color` | color   | `#F4F1EA`   | Fallback page background; a volume tag's Accent color overrides it while active       |
-| `show_authors`     | boolean | `true`      | Show `by {author}` beside recipe titles and under default post titles                 |
-| `show_date`        | boolean | `true`      | Show the published date under recipe titles and in the default-post meta row          |
+| Setting              | Type    | Default              | Notes                                                                                      |
+| -------------------- | ------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| `archive_issue`      | text    | `EST. 2025`          | Small meta prefix under the site title; the volume label follows after `//`                |
+| `volume_tags`        | text    | empty                | Comma-separated public or internal volume tag slugs in dropdown order; empty = no volumes  |
+| `category_tags`      | text    | empty                | Comma-separated master tag slugs for tabs; empty = all public tags except volume tags      |
+| `recipe_tags`        | text    | `recipe,hash-recipe` | Comma-separated tag slugs that mark a post as a recipe; public and internal tags both work |
+| `background_color`   | color   | `#F4F1EA`            | Fallback page background; a volume tag's Accent color overrides it while active            |
+| `show_authors`       | boolean | `true`               | Show `by {author}` beside recipe titles and under default post titles                      |
+| `show_date`          | boolean | `true`               | Show the published date under recipe titles and in the default-post meta row               |
+| `show_feature_image` | boolean | `true`               | Show feature image heroes on recipes and default posts                                     |
+| `show_share`         | boolean | `true`               | Show Share and Copy link buttons in recipe and default-post heads                          |
 
 ## Theme layout
 
@@ -75,7 +81,7 @@ The homepage starts on the empty-state line, `Select a recipe from the menu abov
 default.hbs                 shell, shared header partial, comments drawer, site footer, bundled script
 home.hbs                    centered cover hero with the volume picker (or the archive when volumes are off)
 index.hbs                   archive template fallback
-post.hbs                    recipe page with archive tabs + marquee
+post.hbs                    routes to the recipe page or default-post page by Recipe tags
 tag.hbs                     volume chapter view or generic tag archive shell
 page.hbs                    static page inside the paper viewport
 author.hbs                  author page inside the paper viewport
@@ -91,13 +97,13 @@ partials/
   site-tools.hbs            shared magnifier + Index controls used by the header and cover homepage
   recipe.hbs                server-rendered recipe skeleton
   post-recipe.hbs           recipe post view: tabs, marquee and recipe skeleton
-  post-default.hbs          dedicated reading layout for posts outside the volume/category structure
+  post-default.hbs          dedicated reading layout for posts without a recipe tag
   author-posts.hbs          author archive section list of posts
 page-authors.hbs            multi-author page template for the /authors/ page
 page-posts.hbs              all-posts page template for the /posts/ page
 page-styleguide.hbs         theme styleguide page template for the /styleguide/ page
 assets/css/screen.css       artifact-faithful styles
-assets/js/                  api, render, comments, volumes, recipe, search, archive, shell, index (ES modules)
+assets/js/                  api, render, comments, volumes, recipe, search, share, archive, shell, index (ES modules)
 assets/built/               screen.css (@import bundle), fonts.css, woff2,
                             OFL licenses, index.js (bundled classic script)
 bin/ (repo root)            bundle.mjs + package-theme.sh
@@ -123,7 +129,7 @@ node bin/bundle.mjs
 # then edit default.hbs: src="{{asset "built/index.js"}}?v=N"
 ```
 
-Bundle order is fixed in `bin/bundle.mjs`: `api → render → comments → volumes → recipe → search → archive → shell → index`.
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → comments → volumes → recipe → search → share → archive → shell → index`.
 
 ## Package the theme
 
