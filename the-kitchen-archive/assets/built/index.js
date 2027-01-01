@@ -271,6 +271,39 @@ function recipeCategory(post) {
   return post.tags && post.tags[0] ? post.tags[0] : null
 }
 
+/* The show_authors theme setting arrives as a data attribute; a missing
+ * attribute (static export) keeps the default-on behaviour. */
+function authorsEnabled() {
+  return document.documentElement.dataset.showAuthors !== "false"
+}
+
+function appendPostByline(container, post, className) {
+  const authors = post.authors || []
+
+  if (!authorsEnabled() || authors.length === 0) {
+    return
+  }
+
+  const byline = element("p", className)
+  byline.append(element("span", "post-byline-label", "by"), " ")
+
+  authors.forEach((author, index) => {
+    if (index > 0) {
+      byline.append(", ")
+    }
+
+    if (author.url) {
+      const link = element("a", "", author.name)
+      link.href = author.url
+      byline.append(link)
+    } else {
+      byline.append(author.name)
+    }
+  })
+
+  container.append(byline)
+}
+
 /* Build the same markup as partials/recipe.hbs, then split the Ghost body
  * into the artifact's Ingredients and Preparation columns. */
 function renderRecipeElement(post) {
@@ -307,6 +340,7 @@ function renderRecipeElement(post) {
   const left = element("div", "left-col")
   const meta = element("div", "recipe-meta")
   meta.append(element("h2", "", post.title))
+  appendPostByline(meta, post, "post-byline recipe-author")
   left.append(meta)
 
   const ingredients = element("div")

@@ -177,6 +177,56 @@ async function fetchPostsForTag(slug) {
   return data.posts || []
 }
 
+async function fetchTagBySlug(slug) {
+  const archive = staticArchive()
+
+  if (archive) {
+    return [ ...(archive.tags || []), ...(archive.volumeTags || []) ].find((tag) => tag.slug === slug) || null
+  }
+
+  const data = await fetchJson(apiEndpoint("tags/", {
+    filter: `slug:${slug}`,
+    limit: "1",
+    include: "count.posts"
+  }))
+
+  return data.tags && data.tags[0] ? data.tags[0] : null
+}
+
+async function fetchSearchIndex() {
+  const archive = staticArchive()
+
+  if (archive) {
+    const posts = (archive.posts || []).map((post) => ({
+      id: post.id || post.slug,
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.custom_excerpt || stripHtml(post.html).slice(0, 160),
+      url: post.url
+    }))
+    const tags = [ ...(archive.tags || []), ...(archive.volumeTags || []) ].map((tag) => ({
+      id: tag.id || tag.slug,
+      slug: tag.slug,
+      name: tag.name,
+      url: tag.url || `?volume=${encodeURIComponent(tag.slug)}`
+    }))
+
+    return { posts, tags, authors: [] }
+  }
+
+  const [ postsData, tagsData, authorsData ] = await Promise.all([
+    fetchJson(apiEndpoint("search-index/posts/")),
+    fetchJson(apiEndpoint("search-index/tags/")),
+    fetchJson(apiEndpoint("search-index/authors/"))
+  ])
+
+  return {
+    posts: postsData.posts || [],
+    tags: tagsData.tags || [],
+    authors: authorsData.authors || []
+  }
+}
+
 async function fetchPostBySlug(slug) {
   const archive = staticArchive()
 
@@ -221,6 +271,39 @@ function recipeCategory(post) {
   return post.tags && post.tags[0] ? post.tags[0] : null
 }
 
+/* The show_authors theme setting arrives as a data attribute; a missing
+ * attribute (static export) keeps the default-on behaviour. */
+function authorsEnabled() {
+  return document.documentElement.dataset.showAuthors !== "false"
+}
+
+function appendPostByline(container, post, className) {
+  const authors = post.authors || []
+
+  if (!authorsEnabled() || authors.length === 0) {
+    return
+  }
+
+  const byline = element("p", className)
+  byline.append(element("span", "post-byline-label", "by"), " ")
+
+  authors.forEach((author, index) => {
+    if (index > 0) {
+      byline.append(", ")
+    }
+
+    if (author.url) {
+      const link = element("a", "", author.name)
+      link.href = author.url
+      byline.append(link)
+    } else {
+      byline.append(author.name)
+    }
+  })
+
+  container.append(byline)
+}
+
 /* Build the same markup as partials/recipe.hbs, then split the Ghost body
  * into the artifact's Ingredients and Preparation columns. */
 function renderRecipeElement(post) {
@@ -257,6 +340,7 @@ function renderRecipeElement(post) {
   const left = element("div", "left-col")
   const meta = element("div", "recipe-meta")
   meta.append(element("h2", "", post.title))
+  appendPostByline(meta, post, "post-byline recipe-author")
   left.append(meta)
 
   const ingredients = element("div")
@@ -276,6 +360,19 @@ function renderRecipeElement(post) {
   splitRecipeContent(article)
 
   return article
+}
+
+function renderSearchResultElement({ title, meta, url }, index = 0) {
+  const link = element("a", "result-item")
+  link.href = url
+  link.setAttribute("role", "listitem")
+  link.style.animationDelay = `${index * 0.05}s`
+  link.append(
+    element("span", "title", title),
+    element("span", "meta", meta)
+  )
+
+  return link
 }
 
 function renderResultElement(post, index = 0, options = {}) {
@@ -643,7 +740,7 @@ function setActiveVolume(volume, options = {}) {
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
-    volumeLabel.textContent = volume ? volume.name : ""
+    volumeLabel.textContent = options.label || (volume ? volume.name : "")
   }
 
   if (volumeFooterLabel) {
@@ -651,7 +748,7 @@ function setActiveVolume(volume, options = {}) {
   }
 
   if (volumePicker) {
-    volumePicker.hidden = !volume
+    volumePicker.hidden = !volume && !options.label
   }
 
   if (volumeFooterWrap) {
@@ -885,6 +982,34 @@ function searchCategory(post, categoryBySlug, volumeSlugs) {
   return null
 }
 
+const SEARCH_DIACRITICS = /[\u0300-\u036F]/g
+const SEARCH_WHITESPACE = /\s+/
+
+function normalizeSearchText(value) {
+  return (value || "").toLowerCase().normalize("NFKD").replace(SEARCH_DIACRITICS, "")
+}
+
+function searchScore(item, query) {
+  const title = normalizeSearchText(item.title || item.name || "")
+
+  if (title === query) {
+    return 3
+  }
+
+  if (title.startsWith(query)) {
+    return 2
+  }
+
+  return title.includes(query) ? 1 : 0
+}
+
+function matchSearchItems(items, terms, query) {
+  return items
+    .filter((item) => terms.every((term) => item.searchText.includes(term)))
+    .toSorted((a, b) => searchScore(b, query) - searchScore(a, query))
+    .slice(0, 40)
+}
+
 /* Search and Index modals, populated from the Ghost Content API. */
 function initSearch() {
   const searchModal = document.getElementById("search-modal")
@@ -898,7 +1023,7 @@ function initSearch() {
   const searchResults = document.getElementById("search-results")
   const indexResults = document.getElementById("index-results")
   const indexModalTitle = document.getElementById("index-modal-title")
-  const state = { posts: [], categoryTags: [], volumes: [], loaded: false, loading: null, returnFocus: null }
+  const state = { posts: [], categoryTags: [], volumes: [], loaded: false, loading: null, search: null, searchLoading: null, returnFocus: null }
   let activeModal = null
 
   async function ensureIndex() {
@@ -967,21 +1092,103 @@ function initSearch() {
     return state.loading
   }
 
+  async function ensureSearchIndex() {
+    if (state.search) {
+      return state.search
+    }
+
+    if (state.searchLoading) {
+      return state.searchLoading
+    }
+
+    state.searchLoading = ensureIndex().then(() => fetchSearchIndex()).then((index) => {
+      const volumeSlugs = new Set(state.volumes.map((volume) => volume.slug))
+      const search = {
+        posts: index.posts.map((post) => ({
+          ...post,
+          searchText: normalizeSearchText(`${post.title} ${post.excerpt || ""}`)
+        })),
+        tags: index.tags
+          .filter((tag) => !volumeSlugs.has(tag.slug))
+          .map((tag) => ({
+            ...tag,
+            searchText: normalizeSearchText(tag.name)
+          })),
+        authors: index.authors.map((author) => ({
+          ...author,
+          searchText: normalizeSearchText(author.name)
+        }))
+      }
+
+      state.search = search
+      state.searchLoading = null
+      return search
+    }).catch((error) => {
+      state.searchLoading = null
+      throw error
+    })
+
+    return state.searchLoading
+  }
+
+  function appendSearchGroup(heading, items, renderItem, startIndex) {
+    if (items.length === 0) {
+      return startIndex
+    }
+
+    const group = element("section", "index-group")
+    const list = element("div", "index-group-list")
+    list.setAttribute("role", "list")
+    group.append(element("h3", "index-group-heading", heading), list)
+    let nextIndex = startIndex
+
+    for (const item of items) {
+      list.append(renderItem(item, nextIndex))
+      nextIndex += 1
+    }
+
+    searchResults.append(group)
+    return nextIndex
+  }
+
   function renderSearchResults(query) {
-    const trimmed = query.trim().toLowerCase()
     searchResults.replaceChildren()
 
-    if (trimmed.length < 2) {
+    const normalized = normalizeSearchText(query.trim())
+    const terms = normalized.split(SEARCH_WHITESPACE).filter(Boolean)
+
+    if (normalized.length < 2 || !state.search || terms.length === 0) {
       return
     }
 
-    const matches = state.posts
-      .filter((post) => post.searchText.includes(trimmed))
-      .slice(0, 60)
+    let itemIndex = 0
+    const posts = matchSearchItems(state.search.posts, terms, normalized)
+    const tags = matchSearchItems(state.search.tags, terms, normalized)
+    const authors = matchSearchItems(state.search.authors, terms, normalized)
 
-    matches.forEach((post, index) => {
-      searchResults.append(renderResultElement(post, index))
-    })
+    itemIndex = appendSearchGroup("Archives", posts, (post, index) => {
+      return renderSearchResultElement({
+        title: post.title,
+        meta: post.excerpt || "Archive",
+        url: post.url
+      }, index)
+    }, itemIndex)
+
+    itemIndex = appendSearchGroup("Categories", tags, (tag, index) => {
+      return renderSearchResultElement({
+        title: tag.name,
+        meta: "Category",
+        url: categoryUrl(tag)
+      }, index)
+    }, itemIndex)
+
+    appendSearchGroup("Authors", authors, (author, index) => {
+      return renderSearchResultElement({
+        title: author.name,
+        meta: "Author",
+        url: author.url
+      }, index)
+    }, itemIndex)
   }
 
   function orderedIndexPosts(volume) {
@@ -1010,10 +1217,9 @@ function initSearch() {
     })
   }
 
-  function renderIndex() {
+  function renderIndex(volume) {
     indexResults.replaceChildren()
 
-    const volume = getActiveVolume()
     const posts = orderedIndexPosts(volume)
     let categorySlug = null
     let lastVolumeSlug = null
@@ -1067,12 +1273,24 @@ function initSearch() {
     state.returnFocus = null
   }
 
+  function categoryUrl(tag) {
+    if (!tag.slug) {
+      return tag.url
+    }
+
+    if (window.KITCHEN_ARCHIVE_DATA) {
+      return `?category=${encodeURIComponent(tag.slug)}`
+    }
+
+    return `/tag/${encodeURIComponent(tag.slug)}/`
+  }
+
   async function openSearch() {
     openModal(searchModal)
     searchInput?.focus()
 
     try {
-      await ensureIndex()
+      await ensureSearchIndex()
 
       if (searchInput && searchInput.value.trim().length >= 2) {
         renderSearchResults(searchInput.value)
@@ -1086,24 +1304,24 @@ function initSearch() {
     openModal(indexModal)
     indexModal.querySelector("[data-close-modals]")?.focus()
 
-    const volume = getActiveVolume()
+    const volume = document.querySelector("[data-home-hero]") ? null : getActiveVolume()
 
     if (indexModalTitle) {
-      indexModalTitle.textContent = volume ? `Index — ${volume.name}` : "Index"
+      indexModalTitle.textContent = volume ? `Index - ${volume.name}` : "Recipes Index"
     }
 
     try {
       await ensureIndex()
-      renderIndex()
+      renderIndex(volume)
     } catch (error) {
       console.error(error)
     }
   }
 
   searchInput?.addEventListener("input", async () => {
-    if (!state.loaded) {
+    if (!state.search) {
       try {
-        await ensureIndex()
+        await ensureSearchIndex()
       } catch (error) {
         console.error(error)
         return
@@ -1147,12 +1365,17 @@ function initSearch() {
       return
     }
 
+    const slug = result.dataset.resultSlug
+
+    if (!slug) {
+      return
+    }
+
     if (!document.querySelector("[data-archive]")) {
       return
     }
 
     event.preventDefault()
-    const slug = result.dataset.resultSlug
     closeAllModals()
     document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug } }))
   })
@@ -1205,8 +1428,41 @@ function initSearch() {
  * clicking a marquee item opens that recipe in the paper viewport after a
  * short fade. */
 const LOAD_DELAY = 300
+const CROSSFADE_MS = 360
 const TAG_PATH = /^\/tag\/([^/]+)\/?$/
 const WHITESPACE = /\s+/
+
+function markLeaving(article) {
+  if (!article) {
+    return
+  }
+
+  article.classList.remove("active")
+  article.classList.add("is-leaving")
+  window.setTimeout(() => {
+    article.remove()
+  }, CROSSFADE_MS)
+}
+
+function swapRecipe(viewport, article) {
+  const previous = [ ...viewport.querySelectorAll(".recipe-article:not(.is-leaving)") ]
+
+  article.classList.add("is-entering")
+  viewport.append(article)
+
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      article.classList.add("active")
+      article.classList.remove("is-entering")
+
+      for (const item of previous) {
+        if (item !== article) {
+          markLeaving(item)
+        }
+      }
+    })
+  })
+}
 
 function markTabs(tabs, slug) {
   for (const tab of tabs) {
@@ -1507,7 +1763,7 @@ function initArchive() {
       fetchVolumeTags()
         .then((volumes) => {
           if (volumes[0]) {
-            setActiveVolume(volumes[0], { background: false })
+            setActiveVolume(null, { background: false, label: "Volumes:" })
           }
         })
         .catch((error) => console.error(error))
@@ -1531,7 +1787,7 @@ function initArchive() {
       }
 
       if (archive) {
-        initVolumeArchive(archive, tabsNav, viewportTrack, volumes).catch((error) => console.error(error))
+        initVolumeArchiveOrTag(archive, tabsNav, viewportTrack, volumes).catch((error) => console.error(error))
         return
       }
 
@@ -1634,11 +1890,11 @@ function initLegacyArchive(archive, tabs) {
     const current = viewport.querySelector(".recipe-article")
 
     if (current) {
-      current.remove()
+      markLeaving(current)
     }
 
     if (emptyView) {
-      emptyView.style.display = ""
+      emptyView.hidden = false
     }
 
     state.visibleRecipe = null
@@ -1664,14 +1920,8 @@ function initLegacyArchive(archive, tabs) {
     state.postCache.set(post.slug, post)
     state.visibleRecipe = post.slug
 
-    const current = viewport.querySelector(".recipe-article")
-
-    if (current) {
-      current.classList.remove("active")
-    }
-
     if (emptyView) {
-      emptyView.style.display = "none"
+      emptyView.hidden = true
     }
 
     if (options.history === "push") {
@@ -1681,16 +1931,8 @@ function initLegacyArchive(archive, tabs) {
     window.clearTimeout(loadTimer)
     loadTimer = window.setTimeout(() => {
       const article = renderRecipeElement(post)
-      article.classList.add("active")
 
-      const previous = viewport.querySelector(".recipe-article")
-
-      if (previous) {
-        previous.remove()
-      }
-
-      viewport.append(article)
-      viewport.scrollTop = 0
+      swapRecipe(viewport, article)
       syncComments(article)
     }, LOAD_DELAY)
   }
@@ -1839,11 +2081,13 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
   const posts = await fetchVolumePosts(activeVolume.slug)
   const availableTags = volumeTabs(presentCategoryTags(categoryTags, posts))
   const tabs = buildTabs(tabsNav, availableTags, (tag) => {
+    const category = tag.slug === ALL_TAB.slug ? "" : tag.slug
+
     if (isStaticSite()) {
-      return `?volume=${encodeURIComponent(activeVolume.slug)}&category=${encodeURIComponent(tag.slug)}`
+      return `${window.location.pathname}${queryString({ volume: activeVolume.slug, category: tag.slug })}`
     }
 
-    return `${tagUrlPath(tag, tag.slug)}${queryString({ volume: activeVolume.slug })}`
+    return `${tagUrlPath(activeVolume, activeVolume.slug)}${queryString({ category })}`
   })
 
   const categoryPosts = postsForCategory(posts, activeCategory)
@@ -1852,6 +2096,132 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
   markTabs(tabs, activeCategory)
   fillMarquee(viewportTrack, categoryPosts)
   initPostPageArrows(categoryPosts, articleSlug)
+}
+
+async function initVolumeArchiveOrTag(archive, tabsNav, viewportTrack, volumes) {
+  const pathTag = tagSlugFromPath()
+  const isVolumeSlug = volumes.some((volume) => volume.slug === pathTag)
+
+  if (pathTag && !isVolumeSlug) {
+    await initTagPage(archive, tabsNav, viewportTrack, volumes, pathTag)
+    return
+  }
+
+  await initVolumeArchive(archive, tabsNav, viewportTrack, volumes)
+}
+
+function collectionMeta(post, activeSlug, volumeBySlug) {
+  const volumeNames = []
+  const tagNames = []
+
+  for (const tag of post.tags || []) {
+    if (tag.slug !== activeSlug) {
+      if (volumeBySlug.has(tag.slug)) {
+        volumeNames.push(volumeBySlug.get(tag.slug).name)
+      } else {
+        tagNames.push(tag.name)
+      }
+    }
+  }
+
+  return [ ...volumeNames, ...tagNames ].join(" // ")
+}
+
+function renderTagCard(post, activeSlug, volumeBySlug) {
+  const card = element("a", "tag-card")
+  card.href = post.url
+
+  const frame = element("div", "tag-card-frame")
+
+  if (post.feature_image) {
+    const image = element("img")
+    image.src = post.feature_image
+    image.alt = post.feature_image_alt || post.title
+    image.loading = "lazy"
+    frame.append(image)
+  } else {
+    frame.classList.add("tag-card-frame--plate")
+    frame.setAttribute("aria-hidden", "true")
+    frame.textContent = post.title
+  }
+
+  const body = element("div", "tag-card-body")
+  body.append(element("h2", "tag-card-title", post.title))
+
+  const meta = collectionMeta(post, activeSlug, volumeBySlug)
+
+  if (meta) {
+    body.append(element("p", "tag-card-meta", meta))
+  }
+
+  const excerpt = post.excerpt || post.custom_excerpt || stripHtml(post.html).slice(0, 140)
+
+  if (excerpt) {
+    body.append(element("p", "tag-card-excerpt", excerpt))
+  }
+
+  card.append(frame, body)
+  return card
+}
+
+async function initTagPage(archive, tabsNav, viewportTrack, volumes, slug) {
+  const viewport = archive
+  const volumeBySlug = new Map(volumes.map((volume) => [ volume.slug, volume ]))
+  const fallbackName = archive.dataset.tagName || slug
+  const page = element("article", "tag-page")
+  page.dataset.tagPage = slug
+  viewport.replaceChildren(page)
+  archive.removeAttribute("data-archive")
+  tabsNav?.setAttribute("hidden", "")
+  viewportTrack?.closest(".marquee-container")?.remove()
+  setActiveVolume(null)
+
+  const [ tag, posts ] = await Promise.all([
+    fetchTagBySlug(slug).catch((error) => {
+      console.error(error)
+      return null
+    }),
+    fetchPostsForTag(slug).catch((error) => {
+      console.error(error)
+      return []
+    })
+  ])
+  const name = tag && tag.name ? tag.name : fallbackName
+
+  if (tag && tag.feature_image) {
+    const banner = element("figure", "tag-page-banner")
+    const image = element("img")
+    image.src = tag.feature_image
+    image.alt = tag.feature_image_alt || name
+    banner.append(image)
+    page.append(banner)
+  }
+
+  const header = element("section", "tag-page-header")
+  const countLabel = posts.length === 1 ? "1 entry" : `${posts.length} entries`
+  header.append(
+    element("p", "tag-page-kicker", `Collection // ${countLabel}`),
+    element("h1", "tag-page-title", name)
+  )
+
+  if (tag && tag.description) {
+    header.append(element("p", "tag-page-description", tag.description))
+  }
+
+  page.append(header)
+
+  if (posts.length === 0) {
+    page.append(element("p", "tag-page-empty", "Nothing has been filed under this tag yet."))
+    return
+  }
+
+  const grid = element("div", "tag-page-grid")
+
+  for (const post of posts) {
+    grid.append(renderTagCard(post, slug, volumeBySlug))
+  }
+
+  page.append(grid)
 }
 
 async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
@@ -1949,6 +2319,8 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
   }
 
   function tabHref(tag) {
+    const category = tag.slug === ALL_TAB.slug ? "" : tag.slug
+
     if (isStaticSite()) {
       return `${window.location.pathname}${queryString({
         volume: state.volume ? state.volume.slug : "",
@@ -1956,18 +2328,18 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
       })}`
     }
 
-    return `${tagUrlPath(tag, tag.slug)}${queryString({ volume: state.volume ? state.volume.slug : "" })}`
+    return `${tagUrlPath(state.volume, state.volume ? state.volume.slug : "")}${queryString({ category })}`
   }
 
   function showEmptyState() {
     const current = viewport.querySelector(".recipe-article")
 
     if (current) {
-      current.remove()
+      markLeaving(current)
     }
 
     if (emptyView) {
-      emptyView.style.display = ""
+      emptyView.hidden = false
     }
 
     state.visibleRecipe = null
@@ -2064,14 +2436,8 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
 
     state.visibleRecipe = post.slug
 
-    const current = viewport.querySelector(".recipe-article")
-
-    if (current) {
-      current.classList.remove("active")
-    }
-
     if (emptyView) {
-      emptyView.style.display = "none"
+      emptyView.hidden = true
     }
 
     if (options.history === "push") {
@@ -2081,16 +2447,8 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     window.clearTimeout(loadTimer)
     loadTimer = window.setTimeout(() => {
       const article = renderRecipeElement(post)
-      article.classList.add("active")
 
-      const previous = viewport.querySelector(".recipe-article")
-
-      if (previous) {
-        previous.remove()
-      }
-
-      viewport.append(article)
-      viewport.scrollTop = 0
+      swapRecipe(viewport, article)
       syncComments(article)
     }, LOAD_DELAY)
   }
@@ -2310,9 +2668,23 @@ function initShell() {
     document.body.classList.toggle("at-footer", shown)
   }
 
+  function activeSheet() {
+    const sheet = viewport.querySelector(".recipe-article.active, .tag-page")
+
+    return sheet && sheet.scrollHeight > sheet.clientHeight ? sheet : null
+  }
+
+  function scroller() {
+    return activeSheet() || viewport
+  }
+
+  function scrollOffset() {
+    return scroller().scrollTop
+  }
+
   function sync() {
     frame = 0
-    const { scrollTop } = viewport
+    const scrollTop = scrollOffset()
 
     if (isReading()) {
       if (scrollTop < REVEAL_AT) {
@@ -2341,7 +2713,7 @@ function initShell() {
     const tabs = document.querySelector(".shell > nav.category-tabs")
     const shellPadding = shell ? Number.parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0
     const chrome = (header ? header.offsetHeight : 0) + (tabs ? tabs.offsetHeight : 0) + shellPadding
-    const overflow = viewport.scrollHeight - viewport.clientHeight
+    const overflow = scroller().scrollHeight - viewport.clientHeight
 
     return overflow > chrome + REVEAL_AT + FOLD_MARGIN
   }
@@ -2360,7 +2732,9 @@ function initShell() {
   }
 
   function atEnd() {
-    return viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - EDGE
+    const target = scroller()
+
+    return target.scrollTop + viewport.clientHeight >= target.scrollHeight - EDGE
   }
 
   function canOpenFooter() {
@@ -2468,6 +2842,7 @@ function initShell() {
   }
 
   viewport.addEventListener("scroll", schedule, { passive: true })
+  viewport.addEventListener("scroll", schedule, { capture: true, passive: true })
   document.addEventListener("archive:open-recipe", () => setFooter(false))
   window.addEventListener("wheel", onWheel, { passive: false })
   window.addEventListener("keydown", onKeyDown)

@@ -236,7 +236,8 @@ async function main() {
       feature_image: featureImage,
       feature_image_alt: post.feature_image_alt || "",
       tags: postTags,
-      primary_tag: primaryTag
+      primary_tag: primaryTag,
+      authors: (post.authors || []).map((author) => ({ name: author.name, url: author.url }))
     })
 
     linkBySlug.set(post.slug, url.replaceAll("&", "&amp;"))

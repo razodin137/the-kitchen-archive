@@ -7,10 +7,15 @@
         {{/if}}
         <div class="default-post-header">
             <h1>{{title}}</h1>
+            {{#if @custom.show_authors}}
+                {{#if authors}}
+                    <p class="post-byline default-post-byline">
+                        <span class="post-byline-label">by</span>
+                        {{#foreach authors}}<a href="{{url}}">{{name}}</a>{{#unless @last}}<span aria-hidden="true">, </span>{{/unless}}{{/foreach}}
+                    </p>
+                {{/if}}
+            {{/if}}
             <div class="default-post-meta">
-                {{#foreach authors}}
-                    <a class="default-post-meta-item" href="{{url}}">{{name}}</a>
-                {{/foreach}}
                 <time class="default-post-meta-item" datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MMMM D, YYYY"}}</time>
                 {{#foreach tags visibility="public"}}
                     <a class="default-post-meta-item" href="{{url}}">{{name}}</a>

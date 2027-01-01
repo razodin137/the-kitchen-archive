@@ -8,6 +8,14 @@
         <div class="left-col">
             <div class="recipe-meta">
                 <h2>{{title}}</h2>
+                {{#if @custom.show_authors}}
+                    {{#if authors}}
+                        <p class="post-byline recipe-author">
+                            <span class="post-byline-label">by</span>
+                            {{#foreach authors}}<a href="{{url}}">{{name}}</a>{{#unless @last}}<span aria-hidden="true">, </span>{{/unless}}{{/foreach}}
+                        </p>
+                    {{/if}}
+                {{/if}}
             </div>
             <div data-recipe-ingredients></div>
         </div>

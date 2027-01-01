@@ -61,6 +61,11 @@
                 "type": "color",
                 "default": "#F4F1EA",
                 "description": "Light page background color. Default: #F4F1EA"
+            },
+            "show_authors": {
+                "type": "boolean",
+                "default": true,
+                "description": "Show author bylines beside recipe titles and under default post titles."
             }
         }
     }
