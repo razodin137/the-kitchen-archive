@@ -31,6 +31,12 @@ export function renderRecipeElement(post) {
   article.id = "recipe-view"
   article.dataset.recipe = ""
   article.dataset.recipeSlug = post.slug
+  article.dataset.postId = post.id || ""
+  article.dataset.commentId = post.comment_id || ""
+
+  if (post.comments) {
+    article.dataset.comments = "true"
+  }
 
   const category = recipeCategory(post)
 

@@ -28,7 +28,7 @@ The theme is not an editorial reinterpretation of a recipe site. It keeps the ar
 - A recipe hero capped at 40% of the viewport height, followed by a 1fr / 2fr Ingredients + Preparation grid.
 - Original Search and Full Index overlays, including the italic 3rem search field and slide-up results.
 
-The archive shell is exactly one viewport tall; scrolling past the end of the recipe box moves the page down to a small site footer. There is no subscribe CTA, off-canvas menu, tab counts, reading-time metadata or dark theme. The page stays the artifact's warm light paper.
+The archive shell is exactly one viewport tall; scrolling past the end of the recipe box slides the page up to a "Join the conversation" comments box and a small site footer. There is no subscribe CTA, off-canvas menu, tab counts, reading-time metadata or dark theme. The page stays the artifact's warm light paper.
 
 ## Features
 
@@ -37,6 +37,7 @@ The archive shell is exactly one viewport tall; scrolling past the end of the re
 - **Ghost-native deep links.** Direct visits to `/<slug>/` render the same header, tabs, marquee and viewport with that recipe open. `/tag/<slug>/` renders the same archive shell with that chapter active.
 - **One post body, two columns.** Ghost post content is split at the `Ingredients` and `Preparation` headings. Ingredient lists and preparation paragraphs land in the artifact's columns.
 - **Search and Index.** Search matches recipe names, ingredients, tasting notes and categories. Index is a flat list with `Category // Tasting note` metadata. Both use Ghost's Content API and work on every page. `/` or `⌘K` opens Search; `Esc` closes it.
+- **Native comments drawer.** Below the recipe box, a separate "Join the conversation" box shows the Ghost comment count and opens into Ghost's native comments UI for the active recipe when expanded. The script loads on first open; logged-out readers get the default Ghost sign-up CTA, signed-in members get the comment thread and composer. Inline recipe switches remount it for the new post, and the drawer hides when comments are off or the post is inaccessible.
 - **Server-rendered first screen.** Tabs, the first marquee and direct recipe pages work before JavaScript loads; the bundle takes over category switching, inline recipes, history and modals.
 - **Responsive artifact breakpoint.** Below 800px the margins shrink to 15px, the recipe body stacks to one column and the search field widens to 85%.
 - **Self-hosted fonts.** Playfair Display and Lora are bundled under the SIL Open Font License in `the-kitchen-archive/assets/built/`.
@@ -97,7 +98,7 @@ Accepted preparation headings are `Preparation`, `Method`, `Directions` and `Ins
 
 ```text
 the-kitchen-archive/        Ghost 6 theme source + packaged theme README and screenshots
-  default.hbs               shell (header, Search/Index modals, body), site footer, bundled script
+  default.hbs               shell (header, Search/Index modals, body), comments drawer, site footer, bundled script
   index.hbs                 archive homepage
   post.hbs                  recipe page inside the archive shell
   tag.hbs                   chapter view inside the archive shell
@@ -106,7 +107,7 @@ the-kitchen-archive/        Ghost 6 theme source + packaged theme README and scr
   error.hbs                 error page inside the paper viewport
   partials/                 tabs, marquee, modals and server-rendered recipe skeleton
   assets/css/screen.css     the artifact-faithful stylesheet
-  assets/js/                api, render, recipe, search, archive, shell, index modules
+  assets/js/                api, render, comments, recipe, search, archive, shell, index modules
   assets/built/             compiled CSS bundle, fonts, font licenses and index.js
   screenshots/              README preview images
 docs/                       generated GitHub Pages static demo
@@ -133,7 +134,7 @@ npx --yes gscan@6.8.0 the-kitchen-archive
 
 When editing `the-kitchen-archive/assets/css/screen.css`, bump the `?v=` query on the import in `the-kitchen-archive/assets/built/screen.css`. When editing any JS module, rerun `node bin/bundle.mjs` and bump the script/stylesheet versions in `the-kitchen-archive/default.hbs`.
 
-Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → shell → index`.
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → comments → recipe → search → archive → shell → index`.
 
 ## Checks
 

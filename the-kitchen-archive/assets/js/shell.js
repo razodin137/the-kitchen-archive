@@ -3,8 +3,8 @@
  * Scrolling down inside the recipe box folds the header and category tabs
  * away so the marquee becomes the top edge; scrolling back to the top of the
  * box restores them. When a folded recipe is scrolled past its end, the book
- * slides up to the footer; scrolling up slides it back before the recipe
- * scrolls again. */
+ * slides up to the comments box and footer; scrolling up slides it back before
+ * the recipe scrolls again. */
 const COLLAPSE_AT = 64
 const REVEAL_AT = 24
 const SETTLE_MS = 320
@@ -13,7 +13,7 @@ const LINE_HEIGHT = 16
 
 export function initShell() {
   const viewport = document.querySelector(".viewport")
-  const footer = document.querySelector(".site-footer")
+  const pageEnd = document.querySelector("[data-page-end]")
 
   if (!viewport) {
     return
@@ -44,13 +44,13 @@ export function initShell() {
     }
   }
 
-  function measureFooter() {
-    if (!footer) {
+  function measurePageEnd() {
+    if (!pageEnd) {
       return
     }
 
-    const { height } = footer.getBoundingClientRect()
-    document.documentElement.style.setProperty("--footer-height", `${height}px`)
+    const { height } = pageEnd.getBoundingClientRect()
+    document.documentElement.style.setProperty("--page-end-height", `${height}px`)
   }
 
   function setFooter(shown) {
@@ -59,7 +59,11 @@ export function initShell() {
     }
 
     if (shown) {
-      measureFooter()
+      measurePageEnd()
+    }
+
+    if (pageEnd) {
+      pageEnd.scrollTop = 0
     }
 
     document.body.classList.toggle("at-footer", shown)
@@ -90,6 +94,11 @@ export function initShell() {
 
   function inModal(target) {
     return target instanceof Element && target.closest(".modal-overlay") !== null
+  }
+
+  function pageEndCanScrollUp(target) {
+    const end = target instanceof Element ? target.closest("[data-page-end]") : null
+    return !!end && end.scrollTop > 0
   }
 
   function atEnd() {
@@ -126,7 +135,7 @@ export function initShell() {
     const pixels = wheelPixels(event)
 
     if (atFooter()) {
-      if (pixels < 0) {
+      if (pixels < 0 && !pageEndCanScrollUp(target)) {
         event.preventDefault()
         setFooter(false)
       }
@@ -155,7 +164,7 @@ export function initShell() {
     const up = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey)
 
     if (atFooter()) {
-      if (up) {
+      if (up && !pageEndCanScrollUp(target)) {
         event.preventDefault()
         setFooter(false)
       }
@@ -186,7 +195,7 @@ export function initShell() {
     touchY = touch.clientY
 
     if (atFooter()) {
-      if (delta < 0) {
+      if (delta < 0 && !pageEndCanScrollUp(target)) {
         event.preventDefault()
         setFooter(false)
       }
@@ -204,12 +213,13 @@ export function initShell() {
   document.addEventListener("archive:open-recipe", () => setFooter(false))
   window.addEventListener("wheel", onWheel, { passive: false })
   window.addEventListener("keydown", onKeyDown)
-  window.addEventListener("resize", () => {
-    if (atFooter()) {
-      measureFooter()
-    }
-  })
+  window.addEventListener("resize", measurePageEnd)
+
+  if (pageEnd && window.ResizeObserver) {
+    new window.ResizeObserver(measurePageEnd).observe(pageEnd)
+  }
   document.addEventListener("touchstart", onTouchStart, { passive: true })
   document.addEventListener("touchmove", onTouchMove, { passive: false })
+  measurePageEnd()
   sync()
 }

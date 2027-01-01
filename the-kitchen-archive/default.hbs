@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="{{@site.locale}}" data-ghost-site="{{@site.url}}" data-ghost-api="{{content_api_url}}" data-ghost-key="{{content_api_key}}" data-category-tags="{{@custom.category_tags}}">
+<html lang="{{@site.locale}}" data-ghost-site="{{@site.url}}" data-ghost-api="{{content_api_url}}" data-ghost-key="{{content_api_key}}" data-ghost-title="{{@site.title}}" data-ghost-admin="{{@site.url}}/ghost/" data-ghost-accent="{{@site.accent_color}}" data-comments-access="{{@site.comments_access}}" data-category-tags="{{@custom.category_tags}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=19">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=21">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
         }
     </style>
-    {{ghost_head exclude="portal"}}
+    {{ghost_head}}
 </head>
 <body class="{{body_class}}">
     <div class="book">
@@ -32,31 +32,46 @@
             {{{body}}}
         </div>
 
-        <footer class="site-footer">
-            <div class="footer-inner">
-                <div class="brand-group">
-                    <p class="footer-title"><a href="{{@site.url}}/">{{@site.title}}</a></p>
-                    {{#if @custom.archive_issue}}
-                        <div class="meta-tag">{{@custom.archive_issue}}</div>
-                    {{/if}}
+        <div class="page-end" data-page-end>
+            <section class="comments-box" data-comments-box hidden>
+                <button class="comments-toggle" type="button" data-comments-toggle aria-expanded="false" aria-controls="comments-panel">
+                    <span class="comments-heading">Join the conversation</span>
+                    <span class="comments-meta">
+                        <span class="comments-count" data-comments-count></span>
+                        <span class="comments-caret" aria-hidden="true"></span>
+                    </span>
+                </button>
+                <div class="comments-panel" id="comments-panel" data-comments-panel hidden>
+                    <div class="comments-mount" data-comments-mount></div>
                 </div>
-                <div class="footer-note">
-                    {{#if @site.description}}
-                        <p>{{@site.description}}</p>
-                    {{/if}}
-                    <p class="footer-credit">Powered by <a href="https://ghost.org" target="_blank" rel="noopener">Ghost</a></p>
+            </section>
+
+            <footer class="site-footer">
+                <div class="footer-inner">
+                    <div class="brand-group">
+                        <p class="footer-title"><a href="{{@site.url}}/">{{@site.title}}</a></p>
+                        {{#if @custom.archive_issue}}
+                            <div class="meta-tag">{{@custom.archive_issue}}</div>
+                        {{/if}}
+                    </div>
+                    <div class="footer-note">
+                        {{#if @site.description}}
+                            <p>{{@site.description}}</p>
+                        {{/if}}
+                        <p class="footer-credit">Powered by <a href="https://ghost.org" target="_blank" rel="noopener">Ghost</a></p>
+                    </div>
+                    <div class="controls footer-controls">
+                        <button class="nav-trigger" type="button" data-open-search>Search</button>
+                        <button class="nav-trigger" type="button" data-open-index>Index</button>
+                    </div>
                 </div>
-                <div class="controls footer-controls">
-                    <button class="nav-trigger" type="button" data-open-search>Search</button>
-                    <button class="nav-trigger" type="button" data-open-index>Index</button>
-                </div>
-            </div>
-        </footer>
+            </footer>
+        </div>
     </div>
 
     {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=19"></script>
+    <script src="{{asset "built/index.js"}}?v=21"></script>
     {{ghost_foot}}
 </body>
 </html>

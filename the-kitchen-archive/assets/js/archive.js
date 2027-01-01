@@ -1,4 +1,5 @@
 import { fetchPostBySlug, fetchPostsForTag } from "./api.js"
+import { hideComments, syncComments } from "./comments.js"
 import { element, renderRecipeElement } from "./render.js"
 
 /* Artifact behaviour: category tabs only swap the marquee; clicking a marquee
@@ -170,6 +171,7 @@ export function initArchive() {
     }
 
     state.visibleRecipe = null
+    hideComments()
   }
 
   async function loadRecipe(slug, options = {}) {
@@ -218,6 +220,7 @@ export function initArchive() {
 
       viewport.append(article)
       viewport.scrollTop = 0
+      syncComments(article)
     }, LOAD_DELAY)
   }
 

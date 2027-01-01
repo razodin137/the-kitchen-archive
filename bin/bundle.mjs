@@ -7,7 +7,7 @@ import fs from "node:fs"
 import path from "node:path"
 
 const themeDir = path.resolve(process.argv[2] || "the-kitchen-archive")
-const order = [ "api", "render", "recipe", "search", "archive", "shell", "index" ]
+const order = [ "api", "render", "comments", "recipe", "search", "archive", "shell", "index" ]
 let out = "/* Bundled theme script (generated from assets/js/*.js). */\n"
 
 for (const name of order) {
