@@ -113,8 +113,8 @@ docs/                       generated GitHub Pages static demo
 bin/bundle.mjs              concatenate assets/js/*.js into assets/built/index.js
 bin/export-pages.mjs        export the live homepage + data into docs/
 bin/package-theme.sh        zip the theme into dist/the-kitchen-archive.zip
+scripts/sync-ghost-theme.sh rebuild, validate and rsync the theme into the local Ghost
 dist/the-kitchen-archive.zip  ready-to-upload Ghost theme package
-the-beautiful-recipe/       original single-page HTML artifact used as the design source
 .github/workflows/         Pages deploy and theme validation workflows
 ```
 
@@ -125,6 +125,7 @@ The theme uses ES modules concatenated into one classic script (Ghost serves onl
 ```sh
 node bin/bundle.mjs                    # rebuild assets/built/index.js
 bash bin/package-theme.sh              # rebuild dist/the-kitchen-archive.zip
+./scripts/sync-ghost-theme.sh          # refresh the local Ghost (ghost.localhost)
 node bin/export-pages.mjs              # rebuild docs/ from a running Ghost instance
 node --check the-kitchen-archive/assets/built/index.js
 npx --yes gscan@6.8.0 the-kitchen-archive
@@ -142,7 +143,7 @@ Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search
 
 ## Credits
 
-- Design source: the original `the-beautiful-recipe` HTML artifact in this repo.
+- Design source: the original Kitchen Archive recipe-book artifact.
 - Fonts: Playfair Display and Lora under the SIL Open Font License; license files ship in `the-kitchen-archive/assets/built/`.
 - Built for [Ghost](https://ghost.org).
 
