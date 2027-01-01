@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=17">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=19">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
@@ -14,47 +14,49 @@
     {{ghost_head exclude="portal"}}
 </head>
 <body class="{{body_class}}">
-    <div class="shell">
-        <header>
-            <div class="brand-group">
-                <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
-                {{#if @custom.archive_issue}}
-                    <div class="meta-tag">{{@custom.archive_issue}}</div>
-                {{/if}}
-            </div>
-            <div class="controls">
-                <button class="nav-trigger" type="button" data-open-search>Search</button>
-                <button class="nav-trigger" type="button" data-open-index>Index</button>
-            </div>
-        </header>
+    <div class="book">
+        <div class="shell">
+            <header>
+                <div class="brand-group">
+                    <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
+                    {{#if @custom.archive_issue}}
+                        <div class="meta-tag">{{@custom.archive_issue}}</div>
+                    {{/if}}
+                </div>
+                <div class="controls">
+                    <button class="nav-trigger" type="button" data-open-search>Search</button>
+                    <button class="nav-trigger" type="button" data-open-index>Index</button>
+                </div>
+            </header>
 
-        {{> "modals"}}
+            {{{body}}}
+        </div>
 
-        {{{body}}}
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div class="brand-group">
+                    <p class="footer-title"><a href="{{@site.url}}/">{{@site.title}}</a></p>
+                    {{#if @custom.archive_issue}}
+                        <div class="meta-tag">{{@custom.archive_issue}}</div>
+                    {{/if}}
+                </div>
+                <div class="footer-note">
+                    {{#if @site.description}}
+                        <p>{{@site.description}}</p>
+                    {{/if}}
+                    <p class="footer-credit">Powered by <a href="https://ghost.org" target="_blank" rel="noopener">Ghost</a></p>
+                </div>
+                <div class="controls footer-controls">
+                    <button class="nav-trigger" type="button" data-open-search>Search</button>
+                    <button class="nav-trigger" type="button" data-open-index>Index</button>
+                </div>
+            </div>
+        </footer>
     </div>
 
-    <footer class="site-footer">
-        <div class="footer-inner">
-            <div class="brand-group">
-                <p class="footer-title"><a href="{{@site.url}}/">{{@site.title}}</a></p>
-                {{#if @custom.archive_issue}}
-                    <div class="meta-tag">{{@custom.archive_issue}}</div>
-                {{/if}}
-            </div>
-            <div class="footer-note">
-                {{#if @site.description}}
-                    <p>{{@site.description}}</p>
-                {{/if}}
-                <p class="footer-credit">Powered by <a href="https://ghost.org" target="_blank" rel="noopener">Ghost</a></p>
-            </div>
-            <div class="controls footer-controls">
-                <button class="nav-trigger" type="button" data-open-search>Search</button>
-                <button class="nav-trigger" type="button" data-open-index>Index</button>
-            </div>
-        </div>
-    </footer>
+    {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=17"></script>
+    <script src="{{asset "built/index.js"}}?v=19"></script>
     {{ghost_foot}}
 </body>
 </html>

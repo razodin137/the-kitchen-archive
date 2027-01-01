@@ -218,7 +218,6 @@ export function initArchive() {
 
       viewport.append(article)
       viewport.scrollTop = 0
-      window.scrollTo(0, 0)
     }, LOAD_DELAY)
   }
 
@@ -266,7 +265,7 @@ export function initArchive() {
     }
 
     event.preventDefault()
-    loadRecipe(link.dataset.slug, { history: "push" })
+    document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug: link.dataset.slug } }))
   })
 
   viewportTrack?.addEventListener("mouseenter", () => {
