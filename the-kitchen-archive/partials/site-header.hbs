@@ -1,0 +1,21 @@
+<header>
+    <div class="brand-group">
+        <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
+        {{#if @custom.volume_tags}}
+            <div class="meta-tag volume-meta">
+                {{#if @custom.archive_issue}}
+                    <span class="meta-prefix">{{@custom.archive_issue}}</span>
+                {{/if}}
+                {{> "volume-picker"}}
+            </div>
+        {{else}}
+            {{#if @custom.archive_issue}}
+                <div class="meta-tag">{{@custom.archive_issue}}</div>
+            {{/if}}
+        {{/if}}
+    </div>
+    <div class="controls">
+        <button class="nav-trigger" type="button" data-open-search>Search</button>
+        <button class="nav-trigger" type="button" data-open-index>Index</button>
+    </div>
+</header>

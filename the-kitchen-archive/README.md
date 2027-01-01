@@ -14,10 +14,11 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 
 ## What it does
 
-- **Volumes are public tags.** List volume tag slugs in **Volume tags** (for example `vol1,vol2`). The tag name is the header dropdown label and the tag's **Accent color** becomes the page background while that volume is active. Leaving the setting empty keeps the single-archive layout. Each volume has a landing page at `/tag/<vol>/`.
+- **Cover homepage.** `/` is a minimal centered hero: **The Kitchen Archive**, `EST. 2025` and the `// Vol.` picker directly below it. Choosing a volume opens its landing page. The header/footer brand links return to this cover; with **Volume tags** empty, `/` falls back to the single archive.
+- **Volumes are public tags.** List volume tag slugs in **Volume tags** (for example `vol1,vol2`). The tag name is the dropdown label and the tag's **Accent color** becomes the page background while that volume is active. Leaving the setting empty keeps the single-archive layout. Each volume has a landing page at `/tag/<vol>/`.
 - **Tags are categories, scoped per volume.** **Category tags** is the master allowlist. For the active volume, tabs are the allowlisted public categories that have at least one post in that volume, in allowlist order. Empty **Category tags** uses every public tag except the volume tags. Tabs swap only the marquee; they do not open a recipe.
-- **Recipes are posts.** The marquee lists the active volume/category's posts, newest first, in three copies so it scrolls continuously. Clicking a marquee item fades the recipe into the viewport after 300 ms. The URL updates to `/?volume=<vol>&category=<tag>&recipe=<slug>` (or `/tag/<vol>/?category=<tag>&recipe=<slug>` on a volume landing page).
-- **Volume picker.** The meta line under the title becomes `EST. 2025 // Vol. I` with a small dropdown caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background. With **Volume tags** empty, the static archive issue line is shown.
+- **Recipes are posts.** The marquee lists the active volume/category's posts, newest first, in three copies so it scrolls continuously. Clicking a marquee item fades the recipe into the viewport after 300 ms. The URL updates to `/tag/<vol>/?category=<tag>&recipe=<slug>` (or `/tag/<category>/?volume=<vol>&recipe=<slug>` on a category page).
+- **Volume picker.** The meta line under the header title (and the centered cover meta) becomes `EST. 2025 // Vol. I` with a small dropdown caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background, while the cover and default pages keep the theme's default background and accent. With **Volume tags** empty, the static archive issue line is shown.
 - **One Ghost post body, two columns.** Recipe posts use two headings — `Ingredients` (a bulleted list) then `Preparation` (paragraphs). The theme splits them into the artifact's Ingredients and Preparation columns. Accepted heading aliases: `Ingredient`; `Method`, `Directions`, `Instructions`.
 - **Default post view.** Posts outside the structure — missing a configured volume tag or an allowlisted category — render like a page: title, feature image and body inside the paper viewport, without tabs, marquee or recipe split. Author, page and error views also hide the volume picker and use the theme's default background color and accent.
 - **Author pages list recipes only.** Author archives query posts matching the configured volume + category structure; unfiled posts stay reachable by direct link in the default post view.
@@ -64,8 +65,9 @@ The homepage starts on the empty-state line, `Select a recipe from the menu abov
 ## Theme layout
 
 ```
-default.hbs                 shell (header, search/index modals, body), comments drawer, site footer, bundled script
-index.hbs                   archive homepage
+default.hbs                 shell, shared header partial, comments drawer, site footer, bundled script
+home.hbs                    centered cover hero with the volume picker (or the archive when volumes are off)
+index.hbs                   archive template fallback
 post.hbs                    recipe page with archive tabs + marquee
 tag.hbs                     chapter view with archive tabs + marquee
 page.hbs                    static page inside the paper viewport
@@ -73,9 +75,12 @@ author.hbs                  author page inside the paper viewport
 error.hbs                   error page inside the paper viewport
 partials/
   archive-tabs.hbs          category tab links
+  archive-home.hbs          archive shell used by volume/index fallback
   marquee-posts.hbs         three marquee copies for a post collection
   marquee-link.hbs          one marquee link
   modals.hbs                Search and Full Index overlays
+  volume-picker.hbs         volume dropdown used in the header and cover hero
+  site-header.hbs           header with brand link, volume picker and Search/Index
   recipe.hbs                server-rendered recipe skeleton
   post-recipe.hbs           recipe post view: tabs, marquee and recipe skeleton
   post-default.hbs          page-like view for posts outside the volume/category structure

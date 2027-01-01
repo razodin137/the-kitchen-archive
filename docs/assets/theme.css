@@ -302,6 +302,34 @@ h1 {
   display: inline;
 }
 
+.home-hero {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  text-align: center;
+}
+
+.home-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.home-hero-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 7vw, 5.2rem);
+  line-height: 1.05;
+  letter-spacing: 0.05em;
+}
+
+.home-hero-meta {
+  margin-top: 18px;
+  font-size: 0.85rem;
+  justify-content: center;
+}
+
 .controls {
   display: flex;
   gap: 30px;

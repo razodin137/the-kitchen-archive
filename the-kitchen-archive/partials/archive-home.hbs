@@ -1,0 +1,46 @@
+{{> "archive-tabs"}}
+
+{{#if @custom.volume_tags}}
+    <div class="marquee-container">
+        <div class="marquee-track" id="marquee-track" data-marquee-track></div>
+    </div>
+    <main class="viewport" data-archive>
+        <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+    </main>
+{{else}}
+    {{#if @custom.category_tags}}
+        {{#get "tags" filter="slug:[{{@custom.category_tags}}]" order="created_at asc" limit="1" include="count.posts" as |firstTag|}}
+            {{#if firstTag}}
+                {{#foreach firstTag}}
+                    {{#get "posts" filter="tag:{{slug}}" order="published_at desc" limit="100"}}
+                        {{> "marquee-posts"}}
+                    {{/get}}
+                    <main class="viewport" data-archive data-category="{{slug}}" data-category-name="{{name}}">
+                        <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+                    </main>
+                {{/foreach}}
+            {{else}}
+                <main class="viewport" data-archive>
+                    <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+                </main>
+            {{/if}}
+        {{/get}}
+    {{else}}
+        {{#get "tags" filter="visibility:public" order="created_at asc" limit="1" include="count.posts" as |firstTag|}}
+            {{#if firstTag}}
+                {{#foreach firstTag}}
+                    {{#get "posts" filter="tag:{{slug}}" order="published_at desc" limit="100"}}
+                        {{> "marquee-posts"}}
+                    {{/get}}
+                    <main class="viewport" data-archive data-category="{{slug}}" data-category-name="{{name}}">
+                        <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+                    </main>
+                {{/foreach}}
+            {{else}}
+                <main class="viewport" data-archive>
+                    <div class="empty-state" data-empty>Select a recipe from the menu above...</div>
+                </main>
+            {{/if}}
+        {{/get}}
+    {{/if}}
+{{/if}}

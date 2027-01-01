@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=26">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=27">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
@@ -16,36 +16,13 @@
 <body class="{{body_class}}">
     <div class="book">
         <div class="shell">
-            <header>
-                <div class="brand-group">
-                    <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
-                    {{#if @custom.volume_tags}}
-                        <div class="meta-tag volume-meta">
-                            {{#if @custom.archive_issue}}
-                                <span class="meta-prefix">{{@custom.archive_issue}}</span>
-                            {{/if}}
-                            <div class="volume-picker" data-volume-picker hidden>
-                                {{#if @custom.archive_issue}}
-                                    <span class="volume-separator" aria-hidden="true"> // </span>
-                                {{/if}}
-                                <button class="volume-toggle" type="button" data-volume-toggle aria-haspopup="listbox" aria-expanded="false" aria-controls="volume-menu">
-                                    <span data-volume-label></span>
-                                    <span class="volume-caret" aria-hidden="true"></span>
-                                </button>
-                                <div class="volume-menu" id="volume-menu" role="listbox" data-volume-menu hidden></div>
-                            </div>
-                        </div>
-                    {{else}}
-                        {{#if @custom.archive_issue}}
-                            <div class="meta-tag">{{@custom.archive_issue}}</div>
-                        {{/if}}
-                    {{/if}}
-                </div>
-                <div class="controls">
-                    <button class="nav-trigger" type="button" data-open-search>Search</button>
-                    <button class="nav-trigger" type="button" data-open-index>Index</button>
-                </div>
-            </header>
+            {{#is "home"}}
+                {{#unless @custom.volume_tags}}
+                    {{> "site-header"}}
+                {{/unless}}
+            {{else}}
+                {{> "site-header"}}
+            {{/is}}
 
             {{{body}}}
         </div>
@@ -103,7 +80,7 @@
 
     {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=26"></script>
+    <script src="{{asset "built/index.js"}}?v=27"></script>
     {{ghost_foot}}
 </body>
 </html>

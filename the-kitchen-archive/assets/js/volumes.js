@@ -73,8 +73,15 @@ function positionVolumeMenu() {
   }
 
   const rect = volumeToggle.getBoundingClientRect()
+  const menuWidth = volumeMenu.offsetWidth || 150
+  let { left } = rect
+
+  if (left + menuWidth > window.innerWidth - 8) {
+    left = Math.max(8, window.innerWidth - menuWidth - 8)
+  }
+
   volumeMenu.style.top = `${Math.round(rect.bottom + 8)}px`
-  volumeMenu.style.left = `${Math.round(rect.left)}px`
+  volumeMenu.style.left = `${Math.round(left)}px`
 }
 
 function closeVolumeMenu(restoreFocus) {
@@ -125,7 +132,7 @@ function chooseVolumeOption(option) {
   }
 }
 
-export function setActiveVolume(volume) {
+export function setActiveVolume(volume, options = {}) {
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
@@ -149,7 +156,12 @@ export function setActiveVolume(volume) {
   }
 
   markSelectedVolume()
-  applyVolumeBackground(volume)
+
+  if (options.background === false) {
+    document.documentElement.style.removeProperty("--bg-color")
+  } else {
+    applyVolumeBackground(volume)
+  }
 }
 
 export async function initVolumes() {

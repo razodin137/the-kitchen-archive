@@ -55,17 +55,27 @@ async function main() {
   }
 
   const homeHtml = await homeResponse.text()
-  const bodyMatch = homeHtml.match(BODY_TAG)
-
-  if (!bodyMatch) {
-    throw new Error("No <body> found in the theme homepage")
-  }
-
   const apiBase = readAttribute(homeHtml, "data-ghost-api") || new URL("/ghost/api/content/", SITE_URL).href
   const apiKey = readAttribute(homeHtml, "data-ghost-key")
   const configuredSlugs = readAttribute(homeHtml, "data-category-tags") || DEFAULT_CATEGORIES
   const volumeSlugs = readAttribute(homeHtml, "data-volume-tags").split(",").map((slug) => slug.trim()).filter(Boolean)
   const volumeSet = new Set(volumeSlugs)
+  let pageHtml = homeHtml
+
+  if (volumeSlugs.length > 0) {
+    const archiveUrl = new URL(`/tag/${volumeSlugs[0]}/`, SITE_URL)
+    const archiveResponse = await fetch(archiveUrl)
+
+    if (archiveResponse.ok) {
+      pageHtml = await archiveResponse.text()
+    }
+  }
+
+  const bodyMatch = pageHtml.match(BODY_TAG)
+
+  if (!bodyMatch) {
+    throw new Error("No <body> found in the theme homepage or volume page")
+  }
   const categorySlugs = configuredSlugs.split(",").map((slug) => slug.trim()).filter((slug) => slug && !volumeSet.has(slug))
   const categorySet = new Set(categorySlugs)
   const backgroundMatch = homeHtml.match(BACKGROUND_COLOR)

@@ -572,8 +572,15 @@ function positionVolumeMenu() {
   }
 
   const rect = volumeToggle.getBoundingClientRect()
+  const menuWidth = volumeMenu.offsetWidth || 150
+  let { left } = rect
+
+  if (left + menuWidth > window.innerWidth - 8) {
+    left = Math.max(8, window.innerWidth - menuWidth - 8)
+  }
+
   volumeMenu.style.top = `${Math.round(rect.bottom + 8)}px`
-  volumeMenu.style.left = `${Math.round(rect.left)}px`
+  volumeMenu.style.left = `${Math.round(left)}px`
 }
 
 function closeVolumeMenu(restoreFocus) {
@@ -624,7 +631,7 @@ function chooseVolumeOption(option) {
   }
 }
 
-function setActiveVolume(volume) {
+function setActiveVolume(volume, options = {}) {
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
@@ -648,7 +655,12 @@ function setActiveVolume(volume) {
   }
 
   markSelectedVolume()
-  applyVolumeBackground(volume)
+
+  if (options.background === false) {
+    document.documentElement.style.removeProperty("--bg-color")
+  } else {
+    applyVolumeBackground(volume)
+  }
 }
 
 async function initVolumes() {
@@ -1307,7 +1319,18 @@ function initArchive() {
   const tabs = [ ...document.querySelectorAll("[data-category-tab]") ]
 
   if (!archive && !recipePage) {
-    setActiveVolume(null)
+    if (document.querySelector("[data-home-hero]")) {
+      fetchVolumeTags()
+        .then((volumes) => {
+          if (volumes[0]) {
+            setActiveVolume(volumes[0], { background: false })
+          }
+        })
+        .catch((error) => console.error(error))
+    } else {
+      setActiveVolume(null)
+    }
+
     return
   }
 

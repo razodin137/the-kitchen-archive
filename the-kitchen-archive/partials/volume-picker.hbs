@@ -1,0 +1,10 @@
+<div class="volume-picker" data-volume-picker hidden>
+    {{#if @custom.archive_issue}}
+        <span class="volume-separator" aria-hidden="true"> // </span>
+    {{/if}}
+    <button class="volume-toggle" type="button" data-volume-toggle aria-haspopup="listbox" aria-expanded="false" aria-controls="volume-menu">
+        <span data-volume-label></span>
+        <span class="volume-caret" aria-hidden="true"></span>
+    </button>
+    <div class="volume-menu" id="volume-menu" role="listbox" data-volume-menu hidden></div>
+</div>

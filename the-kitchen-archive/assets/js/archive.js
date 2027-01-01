@@ -187,7 +187,18 @@ export function initArchive() {
   const tabs = [ ...document.querySelectorAll("[data-category-tab]") ]
 
   if (!archive && !recipePage) {
-    setActiveVolume(null)
+    if (document.querySelector("[data-home-hero]")) {
+      fetchVolumeTags()
+        .then((volumes) => {
+          if (volumes[0]) {
+            setActiveVolume(volumes[0], { background: false })
+          }
+        })
+        .catch((error) => console.error(error))
+    } else {
+      setActiveVolume(null)
+    }
+
     return
   }
 

@@ -1,0 +1,16 @@
+{{!< default}}
+{{#if @custom.volume_tags}}
+    <main class="home-hero" data-home-hero>
+        <div class="home-hero-inner">
+            <h1 class="home-hero-title">{{@site.title}}</h1>
+            <div class="meta-tag home-hero-meta volume-meta">
+                {{#if @custom.archive_issue}}
+                    <span class="meta-prefix">{{@custom.archive_issue}}</span>
+                {{/if}}
+                {{> "volume-picker"}}
+            </div>
+        </div>
+    </main>
+{{else}}
+    {{> "archive-home"}}
+{{/if}}
