@@ -296,7 +296,7 @@ async function main() {
 <body class="home-template">
 ${body.trim()}
 <script>window.KITCHEN_ARCHIVE_DATA = ${dataJson};</script>
-<script src="assets/index.js?v=1"></script>
+<script src="assets/index.js?v=2"></script>
 </body>
 </html>
 `

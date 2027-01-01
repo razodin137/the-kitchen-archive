@@ -2,26 +2,99 @@
 {{#author}}
 <main class="viewport">
     <div class="author-page">
-        <h1>{{name}}</h1>
-        {{#if bio}}<p>{{bio}}</p>{{/if}}
+        {{#if cover_image}}
+            <img class="author-cover" src="{{img_url cover_image size="l"}}" alt="{{name}}">
+        {{/if}}
+        <div class="author-header">
+            {{#if profile_image}}
+                <div class="author-avatar">
+                    <img src="{{img_url profile_image size="s"}}" alt="{{name}}" width="64" height="64">
+                </div>
+            {{/if}}
+            <div class="author-header-info">
+                <h1>{{name}}</h1>
+                {{#if bio}}<p class="author-bio">{{bio}}</p>{{/if}}
+                <div class="author-details">
+                    {{#if location}}
+                        <span class="author-detail">{{location}}</span>
+                    {{/if}}
+                    {{#if website}}
+                        <span class="author-detail"><a href="{{website}}" target="_blank" rel="noopener">{{website}}</a></span>
+                    {{/if}}
+                    {{#get "authors" filter="slug:{{slug}}" include="count.posts" limit="1"}}
+                        {{#foreach authors}}
+                            <span class="author-detail">{{count.posts}} posts</span>
+                        {{/foreach}}
+                    {{/get}}
+                    {{#social_accounts this}}
+                        <a class="author-detail" href="{{href}}" target="_blank" rel="noopener" title="{{name}}: {{username}}" aria-label="{{name}}: {{username}}">{{name}}</a>
+                    {{/social_accounts}}
+                </div>
+            </div>
+        </div>
+
         {{#if @custom.volume_tags}}
             {{#if @custom.category_tags}}
                 {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{> "author-posts"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Recipes</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
+                {{/get}}
+                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.volume_tags}}],authors:{{slug}}+tag:-[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Browse the author's writings</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
                 {{/get}}
             {{else}}
                 {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]" order="published_at desc" limit="100"}}
-                    {{> "author-posts"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Recipes</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
+                {{/get}}
+                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.volume_tags}}]" order="published_at desc" limit="100"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Browse the author's writings</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
                 {{/get}}
             {{/if}}
         {{else}}
             {{#if @custom.category_tags}}
                 {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
-                    {{> "author-posts"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Recipes</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
+                {{/get}}
+                {{#get "posts" filter="authors:{{slug}}+tag:-[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Browse the author's writings</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
                 {{/get}}
             {{else}}
                 {{#get "posts" filter="authors:{{slug}}" order="published_at desc" limit="100"}}
-                    {{> "author-posts"}}
+                    {{#if posts}}
+                        <section class="author-section">
+                            <h2 class="author-section-title">Recipes</h2>
+                            {{> "author-posts"}}
+                        </section>
+                    {{/if}}
                 {{/get}}
             {{/if}}
         {{/if}}

@@ -1391,6 +1391,110 @@ function fillMarquee(viewportTrack, posts) {
   viewportTrack.replaceChildren(fragment)
 }
 
+function recipeNeighbor(posts, slug, step) {
+  if (posts.length === 0) {
+    return null
+  }
+
+  const index = posts.findIndex((post) => post.slug === slug)
+
+  if (index === -1) {
+    return step > 0 ? posts[0] : posts.at(-1)
+  }
+
+  if (posts.length === 1) {
+    return null
+  }
+
+  return posts[(index + step + posts.length) % posts.length]
+}
+
+function onArrowNavigation(navigate) {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return
+    }
+
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return
+    }
+
+    const target = event.target instanceof Element ? event.target : null
+
+    if (!target) {
+      return
+    }
+
+    if (target.isContentEditable || target.closest("input, textarea, select, [contenteditable]")) {
+      return
+    }
+
+    if (document.querySelector(".modal-overlay.open")) {
+      return
+    }
+
+    const volumeMenuElement = document.querySelector("[data-volume-menu]")
+
+    if (volumeMenuElement && !volumeMenuElement.hidden) {
+      return
+    }
+
+    const step = event.key === "ArrowRight" ? 1 : -1
+
+    if (navigate(step)) {
+      event.preventDefault()
+    }
+  })
+}
+
+function marqueeRecipeLinks(viewportTrack) {
+  if (!viewportTrack) {
+    return []
+  }
+
+  const posts = []
+  const seen = new Set()
+
+  for (const link of viewportTrack.querySelectorAll("[data-recipe-link]")) {
+    const { slug } = link.dataset
+
+    if (slug && !seen.has(slug)) {
+      seen.add(slug)
+      posts.push({ slug, url: link.href })
+    }
+  }
+
+  return posts
+}
+
+function openRecipe(slug) {
+  document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug } }))
+}
+
+function initPostPageArrows(posts, slug) {
+  if (!slug) {
+    return
+  }
+
+  onArrowNavigation((step) => {
+    const next = recipeNeighbor(posts, slug, step)
+
+    if (!next || !next.url) {
+      return false
+    }
+
+    window.location.assign(next.url)
+    return true
+  })
+}
+
+function initLegacyPostPage(recipePage, tabs, viewportTrack) {
+  const article = recipePage.querySelector("[data-recipe]")
+
+  markTabs(tabs, staticTabSlug())
+  initPostPageArrows(marqueeRecipeLinks(viewportTrack), article ? article.dataset.recipeSlug : "")
+}
+
 function initArchive() {
   const archive = document.querySelector("[data-archive]")
   const recipePage = document.querySelector("[data-recipe-page]")
@@ -1420,7 +1524,7 @@ function initArchive() {
         if (archive) {
           initLegacyArchive(archive, tabs)
         } else {
-          markTabs(tabs, staticTabSlug())
+          initLegacyPostPage(recipePage, tabs, viewportTrack)
         }
 
         return
@@ -1444,6 +1548,7 @@ function initLegacyArchive(archive, tabs) {
   const state = {
     active: initialCategory,
     categoryPosts: new Map(),
+    categoryLoads: new Map(),
     postCache: new Map(),
     visibleRecipe: null
   }
@@ -1489,10 +1594,20 @@ function initLegacyArchive(archive, tabs) {
       return state.categoryPosts.get(slug)
     }
 
-    const posts = await fetchPostsForTag(slug)
-    state.categoryPosts.set(slug, posts)
-    cachePosts(posts)
-    return posts
+    if (state.categoryLoads.has(slug)) {
+      return state.categoryLoads.get(slug)
+    }
+
+    const load = fetchPostsForTag(slug)
+      .then((posts) => {
+        state.categoryPosts.set(slug, posts)
+        cachePosts(posts)
+        return posts
+      })
+      .finally(() => state.categoryLoads.delete(slug))
+
+    state.categoryLoads.set(slug, load)
+    return load
   }
 
   async function activateTab(tab, options = {}) {
@@ -1580,6 +1695,42 @@ function initLegacyArchive(archive, tabs) {
     }, LOAD_DELAY)
   }
 
+  function navigateRecipes(step) {
+    const tab = findTab(state.active)
+
+    if (!tab) {
+      return false
+    }
+
+    const cached = state.categoryPosts.get(tab.dataset.slug)
+
+    if (cached) {
+      const next = recipeNeighbor(cached, state.visibleRecipe, step)
+
+      if (next) {
+        openRecipe(next.slug)
+      }
+
+      return true
+    }
+
+    loadCategory(tab)
+      .then((posts) => {
+        if (state.active !== tab.dataset.slug) {
+          return
+        }
+
+        const next = recipeNeighbor(posts, state.visibleRecipe, step)
+
+        if (next) {
+          openRecipe(next.slug)
+        }
+      })
+      .catch((error) => console.error(error))
+
+    return true
+  }
+
   async function syncFromLocation() {
     const params = new URLSearchParams(window.location.search)
     const requestedCategory = params.get("category")
@@ -1647,6 +1798,7 @@ function initLegacyArchive(archive, tabs) {
     syncFromLocation().catch((error) => console.error(error))
   })
 
+  onArrowNavigation(navigateRecipes)
   markTabs(tabs, initialCategory)
   syncFromLocation().catch((error) => console.error(error))
 }
@@ -1694,8 +1846,12 @@ async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
     return `${tagUrlPath(tag, tag.slug)}${queryString({ volume: activeVolume.slug })}`
   })
 
+  const categoryPosts = postsForCategory(posts, activeCategory)
+  const articleSlug = article ? article.dataset.recipeSlug : ""
+
   markTabs(tabs, activeCategory)
-  fillMarquee(viewportTrack, postsForCategory(posts, activeCategory))
+  fillMarquee(viewportTrack, categoryPosts)
+  initPostPageArrows(categoryPosts, articleSlug)
 }
 
 async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
@@ -1933,6 +2089,17 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     }, LOAD_DELAY)
   }
 
+  function navigateRecipes(step) {
+    const posts = postsForCategory(state.posts, state.category)
+    const next = recipeNeighbor(posts, state.visibleRecipe, step)
+
+    if (next) {
+      openRecipe(next.slug)
+    }
+
+    return true
+  }
+
   async function syncFromLocation() {
     window.clearTimeout(loadTimer)
 
@@ -2060,6 +2227,7 @@ async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
     syncFromLocation().catch((error) => console.error(error))
   })
 
+  onArrowNavigation(navigateRecipes)
   await syncFromLocation()
 }
 

@@ -4,7 +4,7 @@
     <article class="page-content styleguide">
         <h1>{{title}}</h1>
         {{content}}
-        <p class="meta-tag">Theme reference // typography and Ghost cards</p>
+        <p class="meta-tag">Theme reference // typography, Ghost cards and components</p>
 
         <section class="sg-section">
             <h2>Headings</h2>
@@ -54,6 +54,89 @@ const volume = archive.concat(" // Vol. I")</code></pre>
                 <button class="nav-trigger" type="button">Search</button>
                 <button class="nav-trigger" type="button">Index</button>
             </p>
+        </section>
+
+        <section class="sg-section">
+            <h2>Theme components</h2>
+
+            <div class="sg-component">
+                <h3>Volume menu</h3>
+                <div class="sg-preview sg-volume-preview">
+                    <div class="meta-tag volume-meta">
+                        <span class="meta-prefix">EST. 2025</span>
+                        <div class="volume-picker">
+                            <span class="volume-separator" aria-hidden="true"> // </span>
+                            <button class="volume-toggle" type="button" aria-expanded="true" aria-haspopup="listbox" aria-controls="sg-volume-menu">
+                                <span>Vol. I</span>
+                                <span class="volume-caret" aria-hidden="true"></span>
+                            </button>
+                            <div class="volume-menu" id="sg-volume-menu" role="listbox" aria-label="Volume menu">
+                                <a class="volume-option" href="#" role="option" aria-selected="true">Vol. I</a>
+                                <a class="volume-option" href="#" role="option" aria-selected="false">Vol. II</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sg-component">
+                <h3>Category tabs</h3>
+                <div class="sg-preview">
+                    <nav class="category-tabs" aria-label="Recipe categories">
+                        <a class="tab-btn active" href="#" aria-current="true">All</a>
+                        <a class="tab-btn" href="#">Apéritifs &amp; Drinks</a>
+                        <a class="tab-btn" href="#">Savory Provisions</a>
+                        <a class="tab-btn" href="#">Confections &amp; Sweets</a>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="sg-component">
+                <h3>Marquee link</h3>
+                <div class="sg-preview sg-marquee-preview">
+                    <a class="marquee-link" href="#">Bourbon Smash</a>
+                    <a class="marquee-link" href="#">Charred Citrus</a>
+                    <a class="marquee-link" href="#">Smoked Honey</a>
+                </div>
+            </div>
+
+            <div class="sg-component">
+                <h3>Comments drawer</h3>
+                <div class="sg-preview sg-comments-preview">
+                    <section class="comments-box">
+                        <button class="comments-toggle" type="button" aria-expanded="true" aria-controls="sg-comments-panel">
+                            <span class="comments-heading">Join the conversation</span>
+                            <span class="comments-meta">
+                                <span class="comments-count">3 comments</span>
+                                <span class="comments-caret" aria-hidden="true"></span>
+                            </span>
+                        </button>
+                        <div class="comments-panel" id="sg-comments-panel">
+                            <div class="comments-mount">
+                                <div class="sg-embed-placeholder">Ghost comments mount</div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="sg-component">
+                <h3>Author card</h3>
+                <div class="sg-preview sg-author-preview">
+                    <ul class="author-list">
+                        <li class="author-card">
+                            <a class="author-avatar" href="#">
+                                <img src="{{asset "images/styleguide-avatar.svg"}}" alt="Sample author portrait">
+                            </a>
+                            <div class="author-info">
+                                <h2><a href="#">Author Name</a></h2>
+                                <p>Short author bio showing the card excerpt styling.</p>
+                                <p class="author-meta">City, Country // 12 posts</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </section>
 
         <section class="sg-section">

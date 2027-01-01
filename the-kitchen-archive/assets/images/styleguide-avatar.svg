@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Sample author portrait">
+  <rect width="128" height="128" fill="#eadfcb"/>
+  <circle cx="64" cy="48" r="22" fill="#a65d46"/>
+  <path d="M24 128c0-24 18-42 40-42s40 18 40 42z" fill="#a65d46"/>
+</svg>
