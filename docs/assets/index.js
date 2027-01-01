@@ -278,7 +278,7 @@ function renderRecipeElement(post) {
   return article
 }
 
-function renderResultElement(post, index = 0) {
+function renderResultElement(post, index = 0, options = {}) {
   const link = element("a", "result-item")
   link.href = post.url
   link.dataset.resultSlug = post.slug
@@ -286,7 +286,8 @@ function renderResultElement(post, index = 0) {
   link.style.animationDelay = `${index * 0.05}s`
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
-  const meta = [ post.volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const volumeLabel = options.showVolume === false ? "" : post.volumeLabel
+  const meta = [ volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),
@@ -503,6 +504,7 @@ function hideComments() {
  * active volume tag's Accent color as the page background. */
 let volumeTagList = []
 let activeVolumeSlug = ""
+let activeVolumeTag = null
 let volumePicker = null
 let volumeToggle = null
 let volumeLabel = null
@@ -631,7 +633,12 @@ function chooseVolumeOption(option) {
   }
 }
 
+function getActiveVolume() {
+  return activeVolumeTag
+}
+
 function setActiveVolume(volume, options = {}) {
+  activeVolumeTag = volume || null
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
@@ -889,7 +896,8 @@ function initSearch() {
   const searchInput = document.getElementById("search-input")
   const searchResults = document.getElementById("search-results")
   const indexResults = document.getElementById("index-results")
-  const state = { posts: [], loaded: false, loading: null, returnFocus: null }
+  const indexModalTitle = document.getElementById("index-modal-title")
+  const state = { posts: [], categoryTags: [], volumes: [], loaded: false, loading: null, returnFocus: null }
   let activeModal = null
 
   async function ensureIndex() {
@@ -906,6 +914,8 @@ function initSearch() {
       const volumes = await fetchVolumeTags()
       const posts = []
       const seen = new Set()
+      state.categoryTags = tags
+      state.volumes = volumes
 
       if (volumes.length > 0) {
         const categoryBySlug = new Map(tags.map((tag) => [ tag.slug, tag ]))
@@ -921,7 +931,9 @@ function initSearch() {
               if (category) {
                 seen.add(post.slug)
                 post.categoryLabel = categoryLabel(category)
+                post.categorySlug = category.slug
                 post.volumeLabel = volume.name
+                post.volumeSlug = volume.slug
                 post.searchText = `${post.title} ${post.custom_excerpt || ""} ${volume.name} ${post.categoryLabel} ${stripHtml(post.html)}`.toLowerCase()
                 posts.push(post)
               }
@@ -936,6 +948,7 @@ function initSearch() {
             if (!seen.has(post.slug)) {
               seen.add(post.slug)
               post.categoryLabel = categoryLabel(tag)
+              post.categorySlug = tag.slug
               post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
               posts.push(post)
             }
@@ -972,11 +985,38 @@ function initSearch() {
     })
   }
 
+  function orderedIndexPosts(volume) {
+    const categoryOrder = new Map(state.categoryTags.map((tag, index) => [ tag.slug, index ]))
+    const volumeOrder = new Map(state.volumes.map((tag, index) => [ tag.slug, index ]))
+    const posts = volume
+      ? state.posts.filter((post) => post.volumeSlug === volume.slug)
+      : state.posts
+
+    return posts.toSorted((a, b) => {
+      if (!volume) {
+        const aVolume = volumeOrder.has(a.volumeSlug) ? volumeOrder.get(a.volumeSlug) : state.volumes.length
+        const bVolume = volumeOrder.has(b.volumeSlug) ? volumeOrder.get(b.volumeSlug) : state.volumes.length
+
+        if (aVolume !== bVolume) {
+          return aVolume - bVolume
+        }
+      }
+
+      const aCategory = categoryOrder.has(a.categorySlug) ? categoryOrder.get(a.categorySlug) : state.categoryTags.length
+      const bCategory = categoryOrder.has(b.categorySlug) ? categoryOrder.get(b.categorySlug) : state.categoryTags.length
+
+      return aCategory - bCategory
+    })
+  }
+
   function renderIndex() {
     indexResults.replaceChildren()
 
-    state.posts.forEach((post, index) => {
-      indexResults.append(renderResultElement(post, index))
+    const volume = getActiveVolume()
+    const posts = orderedIndexPosts(volume)
+
+    posts.forEach((post, index) => {
+      indexResults.append(renderResultElement(post, index, { showVolume: !volume }))
     })
   }
 
@@ -1026,6 +1066,12 @@ function initSearch() {
   async function openFullIndex() {
     openModal(indexModal)
     indexModal.querySelector("[data-close-modals]")?.focus()
+
+    const volume = getActiveVolume()
+
+    if (indexModalTitle) {
+      indexModalTitle.textContent = volume ? `Full Index — ${volume.name}` : "Full Index"
+    }
 
     try {
       await ensureIndex()

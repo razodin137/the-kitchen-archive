@@ -81,7 +81,7 @@ export function renderRecipeElement(post) {
   return article
 }
 
-export function renderResultElement(post, index = 0) {
+export function renderResultElement(post, index = 0, options = {}) {
   const link = element("a", "result-item")
   link.href = post.url
   link.dataset.resultSlug = post.slug
@@ -89,7 +89,8 @@ export function renderResultElement(post, index = 0) {
   link.style.animationDelay = `${index * 0.05}s`
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
-  const meta = [ post.volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const volumeLabel = options.showVolume === false ? "" : post.volumeLabel
+  const meta = [ volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),

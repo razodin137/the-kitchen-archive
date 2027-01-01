@@ -4,6 +4,7 @@ import { fetchVolumeTags } from "./api.js"
  * active volume tag's Accent color as the page background. */
 let volumeTagList = []
 let activeVolumeSlug = ""
+let activeVolumeTag = null
 let volumePicker = null
 let volumeToggle = null
 let volumeLabel = null
@@ -132,7 +133,12 @@ function chooseVolumeOption(option) {
   }
 }
 
+export function getActiveVolume() {
+  return activeVolumeTag
+}
+
 export function setActiveVolume(volume, options = {}) {
+  activeVolumeTag = volume || null
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
