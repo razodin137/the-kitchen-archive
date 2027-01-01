@@ -643,7 +643,7 @@ function setActiveVolume(volume, options = {}) {
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
-    volumeLabel.textContent = volume ? volume.name : ""
+    volumeLabel.textContent = options.label || (volume ? volume.name : "")
   }
 
   if (volumeFooterLabel) {
@@ -651,7 +651,7 @@ function setActiveVolume(volume, options = {}) {
   }
 
   if (volumePicker) {
-    volumePicker.hidden = !volume
+    volumePicker.hidden = !volume && !options.label
   }
 
   if (volumeFooterWrap) {
@@ -1010,10 +1010,9 @@ function initSearch() {
     })
   }
 
-  function renderIndex() {
+  function renderIndex(volume) {
     indexResults.replaceChildren()
 
-    const volume = getActiveVolume()
     const posts = orderedIndexPosts(volume)
     let categorySlug = null
     let lastVolumeSlug = null
@@ -1086,15 +1085,15 @@ function initSearch() {
     openModal(indexModal)
     indexModal.querySelector("[data-close-modals]")?.focus()
 
-    const volume = getActiveVolume()
+    const volume = document.querySelector("[data-home-hero]") ? null : getActiveVolume()
 
     if (indexModalTitle) {
-      indexModalTitle.textContent = volume ? `Index — ${volume.name}` : "Index"
+      indexModalTitle.textContent = volume ? `Recipes Index — ${volume.name}` : "Recipes Index"
     }
 
     try {
       await ensureIndex()
-      renderIndex()
+      renderIndex(volume)
     } catch (error) {
       console.error(error)
     }
@@ -1507,7 +1506,7 @@ function initArchive() {
       fetchVolumeTags()
         .then((volumes) => {
           if (volumes[0]) {
-            setActiveVolume(volumes[0], { background: false })
+            setActiveVolume(null, { background: false, label: "Volumes:" })
           }
         })
         .catch((error) => console.error(error))

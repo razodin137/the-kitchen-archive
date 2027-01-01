@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=51">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=57">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
@@ -71,7 +71,7 @@
                     </div>
                     <div class="controls footer-controls">
                         <button class="nav-trigger" type="button" data-open-search>Search</button>
-                        <button class="nav-trigger" type="button" data-open-index>Index</button>
+                        <button class="nav-trigger" type="button" data-open-index>Recipes Index</button>
                     </div>
                     <nav class="footer-nav" aria-label="Site">
                         <a href="{{@site.url}}/">Home</a>
@@ -89,7 +89,7 @@
 
     {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=51"></script>
+    <script src="{{asset "built/index.js"}}?v=57"></script>
     {{ghost_foot}}
 </body>
 </html>

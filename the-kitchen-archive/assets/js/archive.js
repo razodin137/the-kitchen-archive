@@ -310,7 +310,7 @@ export function initArchive() {
       fetchVolumeTags()
         .then((volumes) => {
           if (volumes[0]) {
-            setActiveVolume(volumes[0], { background: false })
+            setActiveVolume(null, { background: false, label: "Volumes:" })
           }
         })
         .catch((error) => console.error(error))

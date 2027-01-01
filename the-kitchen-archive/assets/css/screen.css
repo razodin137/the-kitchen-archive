@@ -226,12 +226,45 @@ h1 {
 }
 
 .home-hero {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: center;
   min-height: 0;
   text-align: center;
+}
+
+.home-tools {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.home-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: var(--text-main);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transition: color 0.2s ease;
+}
+
+.home-search:hover {
+  color: var(--accent);
+}
+
+.home-search:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* The cover homepage scrolls natively: one viewport of cover, then the footer. */

@@ -145,10 +145,9 @@ export function initSearch() {
     })
   }
 
-  function renderIndex() {
+  function renderIndex(volume) {
     indexResults.replaceChildren()
 
-    const volume = getActiveVolume()
     const posts = orderedIndexPosts(volume)
     let categorySlug = null
     let lastVolumeSlug = null
@@ -221,15 +220,15 @@ export function initSearch() {
     openModal(indexModal)
     indexModal.querySelector("[data-close-modals]")?.focus()
 
-    const volume = getActiveVolume()
+    const volume = document.querySelector("[data-home-hero]") ? null : getActiveVolume()
 
     if (indexModalTitle) {
-      indexModalTitle.textContent = volume ? `Index — ${volume.name}` : "Index"
+      indexModalTitle.textContent = volume ? `Recipes Index — ${volume.name}` : "Recipes Index"
     }
 
     try {
       await ensureIndex()
-      renderIndex()
+      renderIndex(volume)
     } catch (error) {
       console.error(error)
     }

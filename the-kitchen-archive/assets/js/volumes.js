@@ -142,7 +142,7 @@ export function setActiveVolume(volume, options = {}) {
   activeVolumeSlug = volume ? volume.slug : ""
 
   if (volumeLabel) {
-    volumeLabel.textContent = volume ? volume.name : ""
+    volumeLabel.textContent = options.label || (volume ? volume.name : "")
   }
 
   if (volumeFooterLabel) {
@@ -150,7 +150,7 @@ export function setActiveVolume(volume, options = {}) {
   }
 
   if (volumePicker) {
-    volumePicker.hidden = !volume
+    volumePicker.hidden = !volume && !options.label
   }
 
   if (volumeFooterWrap) {
