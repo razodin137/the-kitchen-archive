@@ -1,5 +1,23 @@
-import { categoryLabel, fetchCategoryTags, fetchPostsForTag, stripHtml } from "./api.js"
+import { categoryLabel, fetchCategoryTags, fetchPostsForTag, fetchVolumePosts, fetchVolumeTags, stripHtml } from "./api.js"
 import { renderResultElement } from "./render.js"
+
+function searchCategory(post, categoryBySlug, volumeSlugs) {
+  if (post.primary_tag && !volumeSlugs.has(post.primary_tag.slug)) {
+    const primary = categoryBySlug.get(post.primary_tag.slug)
+
+    if (primary) {
+      return primary
+    }
+  }
+
+  for (const tag of post.tags || []) {
+    if (!volumeSlugs.has(tag.slug) && categoryBySlug.has(tag.slug)) {
+      return categoryBySlug.get(tag.slug)
+    }
+  }
+
+  return null
+}
 
 /* Search and Full Index modals, populated from the Ghost Content API. */
 export function initSearch() {
@@ -27,18 +45,42 @@ export function initSearch() {
 
     state.loading = (async () => {
       const tags = await fetchCategoryTags()
+      const volumes = await fetchVolumeTags()
       const posts = []
       const seen = new Set()
 
-      for (const tag of tags) {
-        const tagPosts = await fetchPostsForTag(tag.slug)
+      if (volumes.length > 0) {
+        const categoryBySlug = new Map(tags.map((tag) => [ tag.slug, tag ]))
+        const volumeSlugs = new Set(volumes.map((volume) => volume.slug))
 
-        for (const post of tagPosts) {
-          if (!seen.has(post.slug)) {
-            seen.add(post.slug)
-            post.categoryLabel = categoryLabel(tag)
-            post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
-            posts.push(post)
+        for (const volume of volumes) {
+          const volumePosts = await fetchVolumePosts(volume.slug)
+
+          for (const post of volumePosts) {
+            if (!seen.has(post.slug)) {
+              const category = searchCategory(post, categoryBySlug, volumeSlugs)
+
+              if (category) {
+                seen.add(post.slug)
+                post.categoryLabel = categoryLabel(category)
+                post.volumeLabel = volume.name
+                post.searchText = `${post.title} ${post.custom_excerpt || ""} ${volume.name} ${post.categoryLabel} ${stripHtml(post.html)}`.toLowerCase()
+                posts.push(post)
+              }
+            }
+          }
+        }
+      } else {
+        for (const tag of tags) {
+          const tagPosts = await fetchPostsForTag(tag.slug)
+
+          for (const post of tagPosts) {
+            if (!seen.has(post.slug)) {
+              seen.add(post.slug)
+              post.categoryLabel = categoryLabel(tag)
+              post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
+              posts.push(post)
+            }
           }
         }
       }

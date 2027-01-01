@@ -36,13 +36,42 @@ async function fetchJson(url) {
   return response.json()
 }
 
-function categoryTagSlugs() {
-  const raw = document.documentElement.dataset.categoryTags || ""
-  return raw.split(",").map((slug) => slug.trim()).filter(Boolean)
+function parseSlugList(raw) {
+  return (raw || "").split(",").map((slug) => slug.trim()).filter(Boolean)
+}
+
+function sortBySlugs(tags, slugs) {
+  if (slugs.length === 0) {
+    return tags
+  }
+
+  const order = new Map(slugs.map((slug, index) => [ slug, index ]))
+
+  return tags.toSorted((a, b) => {
+    const aIndex = order.has(a.slug) ? order.get(a.slug) : slugs.length
+    const bIndex = order.has(b.slug) ? order.get(b.slug) : slugs.length
+    return aIndex - bIndex
+  })
 }
 
 function staticArchive() {
   return window.KITCHEN_ARCHIVE_DATA || null
+}
+
+function volumeTagSlugs() {
+  const archive = staticArchive()
+
+  if (archive && Array.isArray(archive.volumeTags)) {
+    return archive.volumeTags.map((tag) => tag.slug).filter(Boolean)
+  }
+
+  return parseSlugList(document.documentElement.dataset.volumeTags)
+}
+
+function categoryTagSlugs() {
+  const volumes = new Set(volumeTagSlugs())
+  return parseSlugList(document.documentElement.dataset.categoryTags)
+    .filter((slug) => !volumes.has(slug))
 }
 
 function categoryLabel(tag) {
@@ -53,18 +82,82 @@ function categoryLabel(tag) {
   return tag.name || ""
 }
 
-async function fetchCategoryTags() {
+let categoryTagsCache = null
+let volumeTagsCache = null
+
+function fetchCategoryTags() {
+  if (categoryTagsCache) {
+    return categoryTagsCache
+  }
+
+  categoryTagsCache = (async () => {
+    const archive = staticArchive()
+    const volumeSlugs = new Set(volumeTagSlugs())
+    const configured = categoryTagSlugs()
+
+    if (archive) {
+      const tags = (archive.tags || []).filter((tag) => !volumeSlugs.has(tag.slug))
+      return sortBySlugs(tags, configured)
+    }
+
+    const params = { limit: "all", include: "count.posts", order: "created_at asc" }
+    params.filter = configured.length > 0 ? `slug:[${configured.join(",")}]` : "visibility:public"
+    const data = await fetchJson(apiEndpoint("tags/", params))
+    const tags = (data.tags || []).filter((tag) => {
+      return !volumeSlugs.has(tag.slug) && tag.visibility !== "internal"
+    })
+
+    return configured.length > 0 ? sortBySlugs(tags, configured) : tags
+  })()
+
+  return categoryTagsCache
+}
+
+function fetchVolumeTags() {
+  if (volumeTagsCache) {
+    return volumeTagsCache
+  }
+
+  volumeTagsCache = (async () => {
+    const archive = staticArchive()
+    const slugs = volumeTagSlugs()
+
+    if (archive) {
+      return sortBySlugs(archive.volumeTags || [], slugs)
+    }
+
+    if (slugs.length === 0) {
+      return []
+    }
+
+    const data = await fetchJson(apiEndpoint("tags/", {
+      filter: `slug:[${slugs.join(",")}]`,
+      limit: "all",
+      include: "count.posts"
+    }))
+
+    return sortBySlugs(data.tags || [], slugs)
+  })()
+
+  return volumeTagsCache
+}
+
+async function fetchVolumePosts(slug) {
   const archive = staticArchive()
 
   if (archive) {
-    return archive.tags || []
+    return (archive.posts || []).filter((post) => (post.tags || []).some((tag) => tag.slug === slug))
   }
 
-  const slugs = categoryTagSlugs()
-  const params = { limit: "all", include: "count.posts", order: "created_at asc" }
-  params.filter = slugs.length > 0 ? `slug:[${slugs.join(",")}]` : "visibility:public"
-  const data = await fetchJson(apiEndpoint("tags/", params))
-  return data.tags || []
+  const data = await fetchJson(apiEndpoint("posts/", {
+    filter: `tag:${slug}`,
+    limit: "all",
+    include: "tags,authors",
+    formats: "html",
+    order: "published_at desc"
+  }))
+
+  return data.posts || []
 }
 
 async function fetchPostsForTag(slug) {
@@ -137,6 +230,7 @@ function renderRecipeElement(post) {
   article.dataset.recipeSlug = post.slug
   article.dataset.postId = post.id || ""
   article.dataset.commentId = post.comment_id || ""
+  article.dataset.tagSlugs = (post.tags || []).map((tag) => tag.slug).join(" ")
 
   if (post.comments) {
     article.dataset.comments = "true"
@@ -192,7 +286,7 @@ function renderResultElement(post, index = 0) {
   link.style.animationDelay = `${index * 0.05}s`
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
-  const meta = [ category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const meta = [ post.volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),
@@ -367,7 +461,7 @@ function initComments() {
     setExpanded(commentsPanel.hidden)
   })
 
-  const article = document.querySelector("[data-recipe]")
+  const article = document.querySelector("[data-recipe], [data-post-view]")
 
   if (article) {
     syncComments(article)
@@ -402,6 +496,252 @@ function hideComments() {
 
   resetComments()
   commentsBox.hidden = true
+}
+
+/* volumes.js */
+/* Header volume picker: lists the configured volume tags and applies the
+ * active volume tag's Accent color as the page background. */
+let volumeTagList = []
+let activeVolumeSlug = ""
+let volumePicker = null
+let volumeToggle = null
+let volumeLabel = null
+let volumeMenu = null
+let volumeFooterLabel = null
+let volumeFooterWrap = null
+
+function volumeStaticArchive() {
+  return window.KITCHEN_ARCHIVE_DATA || null
+}
+
+function volumeHref(volume) {
+  const archive = volumeStaticArchive()
+
+  if (archive) {
+    const url = new URL(window.location.href)
+    url.search = ""
+    url.hash = ""
+    url.searchParams.set("volume", volume.slug)
+    return url.pathname + url.search
+  }
+
+  return volume.url || `/tag/${encodeURIComponent(volume.slug)}/`
+}
+
+function applyVolumeBackground(volume) {
+  const color = volume && volume.accent_color ? volume.accent_color.trim() : ""
+
+  if (color) {
+    document.documentElement.style.setProperty("--bg-color", color)
+  } else {
+    document.documentElement.style.removeProperty("--bg-color")
+  }
+}
+
+function markSelectedVolume() {
+  if (!volumeMenu) {
+    return
+  }
+
+  for (const option of volumeMenu.querySelectorAll("[data-volume-option]")) {
+    option.setAttribute("aria-selected", option.dataset.slug === activeVolumeSlug ? "true" : "false")
+  }
+}
+
+function renderVolumeMenu() {
+  const fragment = document.createDocumentFragment()
+
+  for (const volume of volumeTagList) {
+    const option = document.createElement("a")
+    option.className = "volume-option"
+    option.href = volumeHref(volume)
+    option.dataset.volumeOption = ""
+    option.dataset.slug = volume.slug
+    option.setAttribute("role", "option")
+    option.setAttribute("aria-selected", volume.slug === activeVolumeSlug ? "true" : "false")
+    option.textContent = volume.name
+    fragment.append(option)
+  }
+
+  volumeMenu.replaceChildren(fragment)
+}
+
+function positionVolumeMenu() {
+  if (!volumeToggle || !volumeMenu) {
+    return
+  }
+
+  const rect = volumeToggle.getBoundingClientRect()
+  volumeMenu.style.top = `${Math.round(rect.bottom + 8)}px`
+  volumeMenu.style.left = `${Math.round(rect.left)}px`
+}
+
+function closeVolumeMenu(restoreFocus) {
+  if (!volumeMenu || volumeMenu.hidden) {
+    return
+  }
+
+  volumeMenu.hidden = true
+  volumeToggle.setAttribute("aria-expanded", "false")
+
+  if (restoreFocus) {
+    volumeToggle.focus({ preventScroll: true })
+  }
+}
+
+function openVolumeMenu() {
+  if (!volumeMenu || !volumeToggle || volumeTagList.length === 0) {
+    return
+  }
+
+  positionVolumeMenu()
+  volumeMenu.hidden = false
+  volumeToggle.setAttribute("aria-expanded", "true")
+
+  const current = volumeMenu.querySelector('[aria-selected="true"]') || volumeMenu.querySelector("[data-volume-option]")
+
+  if (current) {
+    current.focus({ preventScroll: true })
+  }
+}
+
+function chooseVolumeOption(option) {
+  const { slug } = option.dataset
+  const volume = volumeTagList.find((item) => item.slug === slug)
+
+  closeVolumeMenu()
+
+  const event = new CustomEvent("archive:select-volume", {
+    detail: { slug, volume },
+    bubbles: true,
+    cancelable: true
+  })
+
+  document.dispatchEvent(event)
+
+  if (!event.defaultPrevented && volume) {
+    window.location.href = volumeHref(volume)
+  }
+}
+
+function setActiveVolume(volume) {
+  activeVolumeSlug = volume ? volume.slug : ""
+
+  if (volumeLabel) {
+    volumeLabel.textContent = volume ? volume.name : ""
+  }
+
+  if (volumeFooterLabel) {
+    volumeFooterLabel.textContent = volume ? volume.name : ""
+  }
+
+  if (volumePicker) {
+    volumePicker.hidden = !volume
+  }
+
+  if (volumeFooterWrap) {
+    volumeFooterWrap.hidden = !volume
+  }
+
+  if (!volume) {
+    closeVolumeMenu()
+  }
+
+  markSelectedVolume()
+  applyVolumeBackground(volume)
+}
+
+async function initVolumes() {
+  volumePicker = document.querySelector("[data-volume-picker]")
+  volumeToggle = volumePicker ? volumePicker.querySelector("[data-volume-toggle]") : null
+  volumeLabel = volumePicker ? volumePicker.querySelector("[data-volume-label]") : null
+  volumeMenu = document.querySelector("[data-volume-menu]")
+  volumeFooterLabel = document.querySelector("[data-volume-footer]")
+  volumeFooterWrap = document.querySelector("[data-volume-footer-wrap]")
+
+  if (!volumePicker || !volumeToggle || !volumeLabel || !volumeMenu) {
+    return
+  }
+
+  try {
+    volumeTagList = await fetchVolumeTags()
+  } catch (error) {
+    console.error(error)
+    return
+  }
+
+  if (volumeTagList.length === 0) {
+    return
+  }
+
+  renderVolumeMenu()
+  volumeToggle.addEventListener("click", () => {
+    if (volumeMenu.hidden) {
+      openVolumeMenu()
+    } else {
+      closeVolumeMenu()
+    }
+  })
+
+  volumeMenu.addEventListener("click", (event) => {
+    const option = event.target instanceof Element ? event.target.closest("[data-volume-option]") : null
+
+    if (!option) {
+      return
+    }
+
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
+
+    event.preventDefault()
+    chooseVolumeOption(option)
+  })
+
+  document.addEventListener("click", (event) => {
+    if (volumeMenu.hidden) {
+      return
+    }
+
+    const target = event.target instanceof Element ? event.target : null
+
+    if (target && (target.closest("[data-volume-picker]") || target.closest("[data-volume-menu]"))) {
+      return
+    }
+
+    closeVolumeMenu()
+  })
+
+  document.addEventListener("keydown", (event) => {
+    if (volumeMenu.hidden) {
+      return
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault()
+      closeVolumeMenu(true)
+      return
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const options = [ ...volumeMenu.querySelectorAll("[data-volume-option]") ]
+
+      if (options.length === 0) {
+        return
+      }
+
+      const index = options.indexOf(document.activeElement)
+      const next = event.key === "ArrowDown"
+        ? (index + 1) % options.length
+        : (index - 1 + options.length) % options.length
+
+      event.preventDefault()
+      options[next].focus()
+    }
+  })
+
+  window.addEventListener("resize", () => closeVolumeMenu())
+  document.addEventListener("scroll", () => closeVolumeMenu(), true)
 }
 
 /* recipe.js */
@@ -507,6 +847,24 @@ function initRecipe() {
 }
 
 /* search.js */
+function searchCategory(post, categoryBySlug, volumeSlugs) {
+  if (post.primary_tag && !volumeSlugs.has(post.primary_tag.slug)) {
+    const primary = categoryBySlug.get(post.primary_tag.slug)
+
+    if (primary) {
+      return primary
+    }
+  }
+
+  for (const tag of post.tags || []) {
+    if (!volumeSlugs.has(tag.slug) && categoryBySlug.has(tag.slug)) {
+      return categoryBySlug.get(tag.slug)
+    }
+  }
+
+  return null
+}
+
 /* Search and Full Index modals, populated from the Ghost Content API. */
 function initSearch() {
   const searchModal = document.getElementById("search-modal")
@@ -533,18 +891,42 @@ function initSearch() {
 
     state.loading = (async () => {
       const tags = await fetchCategoryTags()
+      const volumes = await fetchVolumeTags()
       const posts = []
       const seen = new Set()
 
-      for (const tag of tags) {
-        const tagPosts = await fetchPostsForTag(tag.slug)
+      if (volumes.length > 0) {
+        const categoryBySlug = new Map(tags.map((tag) => [ tag.slug, tag ]))
+        const volumeSlugs = new Set(volumes.map((volume) => volume.slug))
 
-        for (const post of tagPosts) {
-          if (!seen.has(post.slug)) {
-            seen.add(post.slug)
-            post.categoryLabel = categoryLabel(tag)
-            post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
-            posts.push(post)
+        for (const volume of volumes) {
+          const volumePosts = await fetchVolumePosts(volume.slug)
+
+          for (const post of volumePosts) {
+            if (!seen.has(post.slug)) {
+              const category = searchCategory(post, categoryBySlug, volumeSlugs)
+
+              if (category) {
+                seen.add(post.slug)
+                post.categoryLabel = categoryLabel(category)
+                post.volumeLabel = volume.name
+                post.searchText = `${post.title} ${post.custom_excerpt || ""} ${volume.name} ${post.categoryLabel} ${stripHtml(post.html)}`.toLowerCase()
+                posts.push(post)
+              }
+            }
+          }
+        }
+      } else {
+        for (const tag of tags) {
+          const tagPosts = await fetchPostsForTag(tag.slug)
+
+          for (const post of tagPosts) {
+            if (!seen.has(post.slug)) {
+              seen.add(post.slug)
+              post.categoryLabel = categoryLabel(tag)
+              post.searchText = `${post.title} ${post.custom_excerpt || ""} ${tag.name} ${stripHtml(post.html)}`.toLowerCase()
+              posts.push(post)
+            }
           }
         }
       }
@@ -741,10 +1123,13 @@ function initSearch() {
 }
 
 /* archive.js */
-/* Artifact behaviour: category tabs only swap the marquee; clicking a marquee
- * item opens that recipe in the paper viewport after a short fade. */
+/* Artifact behaviour: category tabs swap the marquee and, when a volume is
+ * active, both the tabs and marquee are scoped to that volume's posts;
+ * clicking a marquee item opens that recipe in the paper viewport after a
+ * short fade. */
 const LOAD_DELAY = 300
 const TAG_PATH = /^\/tag\/([^/]+)\/?$/
+const WHITESPACE = /\s+/
 
 function markTabs(tabs, slug) {
   for (const tab of tabs) {
@@ -791,15 +1176,164 @@ function archiveUrl({ category, recipe }) {
   return url.pathname + url.search
 }
 
-function initArchive() {
-  const archive = document.querySelector("[data-archive]")
-  const tabs = [ ...document.querySelectorAll("[data-category-tab]") ]
+function tagSlugFromPath() {
+  const match = window.location.pathname.match(TAG_PATH)
+  return match ? decodeURIComponent(match[1]) : ""
+}
 
-  if (!archive) {
-    markTabs(tabs, staticTabSlug())
+function isStaticSite() {
+  return !!window.KITCHEN_ARCHIVE_DATA
+}
+
+function queryString(values) {
+  const params = new URLSearchParams()
+
+  for (const [ key, value ] of Object.entries(values)) {
+    if (value) {
+      params.set(key, value)
+    }
+  }
+
+  const search = params.toString()
+  return search ? `?${search}` : ""
+}
+
+function tagUrlPath(tag, fallbackSlug) {
+  if (tag && tag.url) {
+    try {
+      return new URL(tag.url, window.location.origin).pathname
+    } catch (error) {
+      console.warn(error)
+    }
+  }
+
+  return `/tag/${encodeURIComponent((tag && tag.slug) || fallbackSlug || "")}/`
+}
+
+function volumeForPost(post, volumeBySlug) {
+  for (const tag of (post && post.tags) || []) {
+    if (volumeBySlug.has(tag.slug)) {
+      return volumeBySlug.get(tag.slug)
+    }
+  }
+
+  return null
+}
+
+function categoryForPost(post, categoryBySlug, volumeBySlug) {
+  if (post && post.primary_tag && !volumeBySlug.has(post.primary_tag.slug)) {
+    const primary = categoryBySlug.get(post.primary_tag.slug)
+
+    if (primary) {
+      return primary
+    }
+  }
+
+  for (const tag of (post && post.tags) || []) {
+    if (!volumeBySlug.has(tag.slug) && categoryBySlug.has(tag.slug)) {
+      return categoryBySlug.get(tag.slug)
+    }
+  }
+
+  return null
+}
+
+function presentCategoryTags(categoryTags, posts) {
+  const present = new Set()
+
+  for (const post of posts) {
+    for (const tag of post.tags || []) {
+      present.add(tag.slug)
+    }
+  }
+
+  return categoryTags.filter((tag) => present.has(tag.slug))
+}
+
+function postsForCategory(posts, slug) {
+  return posts.filter((post) => (post.tags || []).some((tag) => tag.slug === slug))
+}
+
+function buildTabs(tabsNav, tags, hrefFor) {
+  if (!tabsNav) {
+    return []
+  }
+
+  const fragment = document.createDocumentFragment()
+
+  for (const tag of tags) {
+    const link = element("a", "tab-btn", tag.name)
+    link.href = hrefFor(tag)
+    link.dataset.categoryTab = ""
+    link.dataset.slug = tag.slug
+    link.dataset.name = tag.name
+    fragment.append(link)
+  }
+
+  tabsNav.replaceChildren(fragment)
+  tabsNav.hidden = tags.length === 0
+  return [ ...tabsNav.querySelectorAll("[data-category-tab]") ]
+}
+
+function makeMarqueeLink(post) {
+  const link = element("a", "marquee-link", post.title)
+  link.href = post.url
+  link.dataset.recipeLink = ""
+  link.dataset.slug = post.slug
+  return link
+}
+
+function fillMarquee(viewportTrack, posts) {
+  if (!viewportTrack) {
     return
   }
 
+  const fragment = document.createDocumentFragment()
+
+  for (let copy = 0; copy < 3; copy += 1) {
+    for (const post of posts) {
+      fragment.append(makeMarqueeLink(post))
+    }
+  }
+
+  viewportTrack.replaceChildren(fragment)
+}
+
+function initArchive() {
+  const archive = document.querySelector("[data-archive]")
+  const recipePage = document.querySelector("[data-recipe-page]")
+  const tabsNav = document.querySelector(".category-tabs")
+  const viewportTrack = document.querySelector("[data-marquee-track]")
+  const tabs = [ ...document.querySelectorAll("[data-category-tab]") ]
+
+  if (!archive && !recipePage) {
+    setActiveVolume(null)
+    return
+  }
+
+  fetchVolumeTags()
+    .then((volumes) => {
+      if (volumes.length === 0) {
+        if (archive) {
+          initLegacyArchive(archive, tabs)
+        } else {
+          markTabs(tabs, staticTabSlug())
+        }
+
+        return
+      }
+
+      if (archive) {
+        initVolumeArchive(archive, tabsNav, viewportTrack, volumes).catch((error) => console.error(error))
+        return
+      }
+
+      initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes).catch((error) => console.error(error))
+    })
+    .catch((error) => console.error(error))
+}
+
+function initLegacyArchive(archive, tabs) {
   const viewport = archive
   const viewportTrack = document.querySelector("[data-marquee-track]")
   const emptyView = archive.querySelector("[data-empty]")
@@ -835,28 +1369,8 @@ function initArchive() {
     )
   }
 
-  function marqueeLink(post) {
-    const link = element("a", "marquee-link", post.title)
-    link.href = post.url
-    link.dataset.recipeLink = ""
-    link.dataset.slug = post.slug
-    return link
-  }
-
   function renderMarquee(posts) {
-    if (!viewportTrack) {
-      return
-    }
-
-    const fragment = document.createDocumentFragment()
-
-    for (let copy = 0; copy < 3; copy += 1) {
-      for (const post of posts) {
-        fragment.append(marqueeLink(post))
-      }
-    }
-
-    viewportTrack.replaceChildren(fragment)
+    fillMarquee(viewportTrack, posts)
   }
 
   function cachePosts(posts) {
@@ -1032,6 +1546,414 @@ function initArchive() {
 
   markTabs(tabs, initialCategory)
   syncFromLocation().catch((error) => console.error(error))
+}
+
+async function initVolumePostPage(recipePage, tabsNav, viewportTrack, volumes) {
+  const categoryTags = await fetchCategoryTags()
+  const categoryBySlug = new Map(categoryTags.map((tag) => [ tag.slug, tag ]))
+  const volumeBySlug = new Map(volumes.map((volume) => [ volume.slug, volume ]))
+  const article = recipePage.querySelector("[data-recipe]")
+  const tagSlugs = article ? (article.dataset.tagSlugs || "").split(WHITESPACE).filter(Boolean) : []
+  let activeVolume = volumeBySlug.get(tagSlugs.find((slug) => volumeBySlug.has(slug)) || "")
+  let activeCategory = tagSlugs.find((slug) => categoryBySlug.has(slug) && !volumeBySlug.has(slug)) || ""
+
+  if (!activeVolume && article && article.dataset.recipeSlug) {
+    try {
+      const post = await fetchPostBySlug(article.dataset.recipeSlug)
+      const postVolume = volumeForPost(post, volumeBySlug)
+      const postCategory = categoryForPost(post, categoryBySlug, volumeBySlug)
+
+      if (postVolume) {
+        activeVolume = postVolume
+      }
+
+      if (!activeCategory && postCategory) {
+        activeCategory = postCategory.slug
+      }
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  if (!activeVolume) {
+    [ activeVolume ] = volumes
+  }
+
+  setActiveVolume(activeVolume)
+
+  const posts = await fetchVolumePosts(activeVolume.slug)
+  const availableTags = presentCategoryTags(categoryTags, posts)
+  const tabs = buildTabs(tabsNav, availableTags, (tag) => {
+    if (isStaticSite()) {
+      return `?volume=${encodeURIComponent(activeVolume.slug)}&category=${encodeURIComponent(tag.slug)}`
+    }
+
+    return `${tagUrlPath(tag, tag.slug)}${queryString({ volume: activeVolume.slug })}`
+  })
+
+  markTabs(tabs, activeCategory)
+  fillMarquee(viewportTrack, postsForCategory(posts, activeCategory))
+}
+
+async function initVolumeArchive(archive, tabsNav, viewportTrack, volumes) {
+  const viewport = archive
+  const emptyView = archive.querySelector("[data-empty]")
+  const categoryTags = await fetchCategoryTags()
+  const categoryBySlug = new Map(categoryTags.map((tag) => [ tag.slug, tag ]))
+  const volumeBySlug = new Map(volumes.map((volume) => [ volume.slug, volume ]))
+  const volumePostsCache = new Map()
+  const state = {
+    volume: null,
+    category: "",
+    posts: [],
+    availableTags: [],
+    postCache: new Map(),
+    visibleRecipe: null
+  }
+  let tabs = []
+  let loadTimer = 0
+
+  function loadVolumePosts(slug) {
+    if (volumePostsCache.has(slug)) {
+      return Promise.resolve(volumePostsCache.get(slug))
+    }
+
+    return fetchVolumePosts(slug).then((posts) => {
+      volumePostsCache.set(slug, posts)
+
+      for (const post of posts) {
+        state.postCache.set(post.slug, post)
+      }
+
+      return posts
+    })
+  }
+
+  function volumeLandingUrl(volume, categorySlug) {
+    if (isStaticSite()) {
+      return `${window.location.pathname}${queryString({ volume: volume.slug, category: categorySlug })}`
+    }
+
+    return `${tagUrlPath(volume, volume.slug)}${queryString({ category: categorySlug })}`
+  }
+
+  function stateUrl(recipeSlug) {
+    if (isStaticSite()) {
+      return `${window.location.pathname}${queryString({
+        volume: state.volume ? state.volume.slug : "",
+        category: state.category,
+        recipe: recipeSlug
+      })}`
+    }
+
+    const pathTag = tagSlugFromPath()
+
+    if (pathTag && volumeBySlug.has(pathTag)) {
+      const path = state.volume ? tagUrlPath(state.volume, pathTag) : window.location.pathname
+      return `${path}${queryString({ category: state.category, recipe: recipeSlug })}`
+    }
+
+    if (pathTag) {
+      const categoryTag = categoryBySlug.get(state.category)
+      const path = state.category && state.category !== pathTag && categoryTag
+        ? tagUrlPath(categoryTag, state.category)
+        : window.location.pathname
+      return `${path}${queryString({
+        volume: state.volume ? state.volume.slug : "",
+        recipe: recipeSlug
+      })}`
+    }
+
+    return `${window.location.pathname}${queryString({
+      volume: state.volume ? state.volume.slug : "",
+      category: state.category,
+      recipe: recipeSlug
+    })}`
+  }
+
+  function pushState(recipeSlug) {
+    window.history.pushState(
+      {
+        view: "archive",
+        volume: state.volume ? state.volume.slug : "",
+        category: state.category,
+        recipe: recipeSlug || null
+      },
+      "",
+      stateUrl(recipeSlug)
+    )
+  }
+
+  function setMeta() {
+    archive.dataset.category = state.category
+    archive.dataset.categoryName = (state.availableTags.find((tag) => tag.slug === state.category) || {}).name || ""
+  }
+
+  function tabHref(tag) {
+    if (isStaticSite()) {
+      return `${window.location.pathname}${queryString({
+        volume: state.volume ? state.volume.slug : "",
+        category: tag.slug
+      })}`
+    }
+
+    return `${tagUrlPath(tag, tag.slug)}${queryString({ volume: state.volume ? state.volume.slug : "" })}`
+  }
+
+  function showEmptyState() {
+    const current = viewport.querySelector(".recipe-article")
+
+    if (current) {
+      current.remove()
+    }
+
+    if (emptyView) {
+      emptyView.style.display = ""
+    }
+
+    state.visibleRecipe = null
+    hideComments()
+  }
+
+  function applyState(volume, posts, available, category, options = {}) {
+    state.volume = volume
+    state.posts = posts
+    state.availableTags = available
+    state.category = category
+    tabs = buildTabs(tabsNav, available, tabHref)
+    markTabs(tabs, category)
+    setMeta()
+    fillMarquee(viewportTrack, postsForCategory(posts, category))
+    setActiveVolume(volume)
+
+    if (options.closeRecipe !== false) {
+      showEmptyState()
+    }
+  }
+
+  async function applyVolume(volume, options = {}) {
+    const posts = await loadVolumePosts(volume.slug)
+    const available = presentCategoryTags(categoryTags, posts)
+    let category = options.category !== undefined ? options.category : state.category
+
+    if (!available.some((tag) => tag.slug === category)) {
+      category = available[0] ? available[0].slug : ""
+    }
+
+    applyState(volume, posts, available, category, { closeRecipe: options.closeRecipe })
+  }
+
+  async function activateCategory(slug, options = {}) {
+    const tag = state.availableTags.find((item) => item.slug === slug)
+
+    if (!tag) {
+      return
+    }
+
+    state.category = slug
+    markTabs(tabs, slug)
+    setMeta()
+    fillMarquee(viewportTrack, postsForCategory(state.posts, slug))
+
+    if (options.history === "push") {
+      pushState(state.visibleRecipe)
+    }
+  }
+
+  async function loadRecipe(slug, options = {}) {
+    let post = state.postCache.get(slug)
+
+    if (!post) {
+      try {
+        post = await fetchPostBySlug(slug)
+      } catch (error) {
+        console.error(error)
+        return
+      }
+    }
+
+    if (!post) {
+      return
+    }
+
+    state.postCache.set(post.slug, post)
+
+    const postVolume = volumeForPost(post, volumeBySlug)
+    const postCategory = categoryForPost(post, categoryBySlug, volumeBySlug)
+
+    if (postVolume && postVolume.slug !== state.volume.slug) {
+      await applyVolume(postVolume, {
+        category: postCategory ? postCategory.slug : "",
+        closeRecipe: false
+      })
+    } else if (postCategory && postCategory.slug !== state.category && state.availableTags.some((tag) => tag.slug === postCategory.slug)) {
+      state.category = postCategory.slug
+      markTabs(tabs, state.category)
+      setMeta()
+      fillMarquee(viewportTrack, postsForCategory(state.posts, state.category))
+    }
+
+    state.visibleRecipe = post.slug
+
+    const current = viewport.querySelector(".recipe-article")
+
+    if (current) {
+      current.classList.remove("active")
+    }
+
+    if (emptyView) {
+      emptyView.style.display = "none"
+    }
+
+    if (options.history === "push") {
+      pushState(post.slug)
+    }
+
+    window.clearTimeout(loadTimer)
+    loadTimer = window.setTimeout(() => {
+      const article = renderRecipeElement(post)
+      article.classList.add("active")
+
+      const previous = viewport.querySelector(".recipe-article")
+
+      if (previous) {
+        previous.remove()
+      }
+
+      viewport.append(article)
+      viewport.scrollTop = 0
+      syncComments(article)
+    }, LOAD_DELAY)
+  }
+
+  async function syncFromLocation() {
+    window.clearTimeout(loadTimer)
+
+    const params = new URLSearchParams(window.location.search)
+    const pathTag = tagSlugFromPath()
+    const isVolumePath = pathTag && volumeBySlug.has(pathTag)
+    const isCategoryPath = pathTag && !volumeBySlug.has(pathTag)
+    const requestedVolume = params.get("volume") || ""
+    const requestedCategory = params.get("category") || ""
+    const requestedRecipe = params.get("recipe") || ""
+    let volume = isVolumePath ? volumeBySlug.get(pathTag) : (volumeBySlug.get(requestedVolume) || volumes[0])
+    let posts = await loadVolumePosts(volume.slug)
+    let available = presentCategoryTags(categoryTags, posts)
+    const wantedCategory = isCategoryPath ? pathTag : requestedCategory
+
+    if (isCategoryPath && !available.some((tag) => tag.slug === wantedCategory) && !requestedVolume) {
+      const candidates = volumes.filter((candidate) => candidate.slug !== volume.slug)
+
+      for (const candidate of candidates) {
+        const candidatePosts = await loadVolumePosts(candidate.slug)
+        const candidateAvailable = presentCategoryTags(categoryTags, candidatePosts)
+
+        if (candidateAvailable.some((tag) => tag.slug === wantedCategory)) {
+          volume = candidate
+          posts = candidatePosts
+          available = candidateAvailable
+          break
+        }
+      }
+    }
+
+    let category = available[0] ? available[0].slug : ""
+
+    if (wantedCategory && available.some((tag) => tag.slug === wantedCategory)) {
+      category = wantedCategory
+    }
+
+    applyState(volume, posts, available, category, { closeRecipe: false })
+
+    if (requestedRecipe) {
+      await loadRecipe(requestedRecipe, { history: "none" })
+    } else {
+      showEmptyState()
+    }
+  }
+
+  tabsNav?.addEventListener("click", (event) => {
+    const tab = event.target instanceof Element ? event.target.closest("[data-category-tab]") : null
+
+    if (!tab) {
+      return
+    }
+
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
+
+    event.preventDefault()
+    activateCategory(tab.dataset.slug, { history: "push" })
+  })
+
+  viewportTrack?.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("[data-recipe-link]") : null
+
+    if (!link) {
+      return
+    }
+
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
+
+    event.preventDefault()
+    document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug: link.dataset.slug } }))
+  })
+
+  viewportTrack?.addEventListener("mouseenter", () => {
+    viewportTrack.style.animationPlayState = "paused"
+  })
+
+  viewportTrack?.addEventListener("mouseleave", () => {
+    viewportTrack.style.animationPlayState = "running"
+  })
+
+  document.addEventListener("archive:open-recipe", (event) => {
+    const slug = event.detail && event.detail.slug
+
+    if (slug) {
+      loadRecipe(slug, { history: "push" }).catch((error) => console.error(error))
+    }
+  })
+
+  document.addEventListener("archive:select-volume", (event) => {
+    const slug = event.detail && event.detail.slug
+
+    if (!slug) {
+      return
+    }
+
+    event.preventDefault()
+    selectVolume(slug).catch((error) => console.error(error))
+  })
+
+  async function selectVolume(slug) {
+    const volume = volumeBySlug.get(slug)
+
+    if (!volume || volume.slug === state.volume.slug) {
+      return
+    }
+
+    await applyVolume(volume, { closeRecipe: true })
+    window.history.pushState(
+      {
+        view: "archive",
+        volume: state.volume.slug,
+        category: state.category,
+        recipe: null
+      },
+      "",
+      volumeLandingUrl(volume, state.category)
+    )
+  }
+
+  window.addEventListener("popstate", () => {
+    syncFromLocation().catch((error) => console.error(error))
+  })
+
+  await syncFromLocation()
 }
 
 /* shell.js */
@@ -1264,6 +2186,7 @@ function initShell() {
 /* index.js */
 initRecipe()
 initComments()
+initVolumes()
 initSearch()
 initArchive()
 initShell()

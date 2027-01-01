@@ -4,13 +4,27 @@
     <div class="author-page">
         <h1>{{name}}</h1>
         {{#if bio}}<p>{{bio}}</p>{{/if}}
-        {{#get "posts" filter="authors:{{slug}}" order="published_at desc" limit="100"}}
-            <ul class="archive-list">
-                {{#foreach posts}}
-                    <li><a href="{{url}}">{{title}}</a></li>
-                {{/foreach}}
-            </ul>
-        {{/get}}
+        {{#if @custom.volume_tags}}
+            {{#if @custom.category_tags}}
+                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
+                    {{> "author-posts"}}
+                {{/get}}
+            {{else}}
+                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.volume_tags}}]" order="published_at desc" limit="100"}}
+                    {{> "author-posts"}}
+                {{/get}}
+            {{/if}}
+        {{else}}
+            {{#if @custom.category_tags}}
+                {{#get "posts" filter="authors:{{slug}}+tag:[{{@custom.category_tags}}]" order="published_at desc" limit="100"}}
+                    {{> "author-posts"}}
+                {{/get}}
+            {{else}}
+                {{#get "posts" filter="authors:{{slug}}" order="published_at desc" limit="100"}}
+                    {{> "author-posts"}}
+                {{/get}}
+            {{/if}}
+        {{/if}}
     </div>
 </main>
 {{/author}}

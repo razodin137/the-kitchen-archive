@@ -162,7 +162,7 @@ export function initComments() {
     setExpanded(commentsPanel.hidden)
   })
 
-  const article = document.querySelector("[data-recipe]")
+  const article = document.querySelector("[data-recipe], [data-post-view]")
 
   if (article) {
     syncComments(article)

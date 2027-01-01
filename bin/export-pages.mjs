@@ -17,10 +17,12 @@ const ASSETS_DIR = path.join(DOCS_DIR, "assets")
 const IMAGES_DIR = path.join(ASSETS_DIR, "images")
 const SITE_URL = process.env.GHOST_URL || "http://ghost.localhost/"
 const DEFAULT_CATEGORIES = "aperitifs-drinks,savory-provisions,confections-sweets"
+const DEFAULT_BACKGROUND = "#F4F1EA"
 const BODY_TAG = /<body[^>]*>([\s\S]*?)<\/body>/
 const SCRIPT_TAG = /<script[\s\S]*?<\/script>/g
 const TAG_HREF = /href="\/tag\/([^"/]+)\/"/g
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp|gif|avif)$/i
+const BACKGROUND_COLOR = /--bg-color:\s*([^;]+);/
 
 function readAttribute(html, name) {
   const marker = `${name}="`
@@ -32,6 +34,16 @@ function readAttribute(html, name) {
 
   const from = start + marker.length
   return html.slice(from, html.indexOf("\"", from))
+}
+
+function sortBySlugs(items, slugs) {
+  const order = new Map(slugs.map((slug, index) => [ slug, index ]))
+
+  return items.toSorted((a, b) => {
+    const aIndex = order.has(a.slug) ? order.get(a.slug) : slugs.length
+    const bIndex = order.has(b.slug) ? order.get(b.slug) : slugs.length
+    return aIndex - bIndex
+  })
 }
 
 async function main() {
@@ -52,8 +64,12 @@ async function main() {
   const apiBase = readAttribute(homeHtml, "data-ghost-api") || new URL("/ghost/api/content/", SITE_URL).href
   const apiKey = readAttribute(homeHtml, "data-ghost-key")
   const configuredSlugs = readAttribute(homeHtml, "data-category-tags") || DEFAULT_CATEGORIES
-  const categorySlugs = configuredSlugs.split(",").map((slug) => slug.trim()).filter(Boolean)
+  const volumeSlugs = readAttribute(homeHtml, "data-volume-tags").split(",").map((slug) => slug.trim()).filter(Boolean)
+  const volumeSet = new Set(volumeSlugs)
+  const categorySlugs = configuredSlugs.split(",").map((slug) => slug.trim()).filter((slug) => slug && !volumeSet.has(slug))
   const categorySet = new Set(categorySlugs)
+  const backgroundMatch = homeHtml.match(BACKGROUND_COLOR)
+  const backgroundColor = backgroundMatch ? backgroundMatch[1].trim() : DEFAULT_BACKGROUND
 
   async function apiGet(endpoint, params) {
     const url = new URL(endpoint, apiBase)
@@ -82,25 +98,79 @@ async function main() {
   const tags = (tagsData.tags || [])
     .filter((tag) => categorySlugs.includes(tag.slug))
     .sort((a, b) => categorySlugs.indexOf(a.slug) - categorySlugs.indexOf(b.slug))
+  const tagsBySlug = new Map(tags.map((tag) => [ tag.slug, tag ]))
+
+  let volumeTags = []
+
+  if (volumeSlugs.length > 0) {
+    const volumeTagsData = await apiGet("tags/", {
+      filter: `slug:[${volumeSlugs.join(",")}]`,
+      limit: "all"
+    })
+
+    volumeTags = sortBySlugs(volumeTagsData.tags || [], volumeSlugs).map((tag) => ({
+      slug: tag.slug,
+      name: tag.name,
+      accent_color: tag.accent_color || ""
+    }))
+  }
 
   const collected = []
   const collectedBySlug = new Map()
 
-  for (const tag of tags) {
-    const data = await apiGet("posts/", {
-      filter: `tag:${tag.slug}`,
-      limit: "all",
-      include: "tags,authors",
-      formats: "html",
-      order: "published_at desc"
-    })
+  function categoryForPost(post) {
+    if (post.primary_tag && categorySet.has(post.primary_tag.slug)) {
+      return tagsBySlug.get(post.primary_tag.slug) || post.primary_tag
+    }
 
-    for (const post of data.posts || []) {
-      if (!collectedBySlug.has(post.slug)) {
-        const category = post.primary_tag || (post.tags || []).find((item) => categorySet.has(item.slug)) || tag
-        const entry = { post, category }
-        collectedBySlug.set(post.slug, entry)
-        collected.push(entry)
+    for (const slug of categorySlugs) {
+      if ((post.tags || []).some((tag) => tag.slug === slug)) {
+        return tagsBySlug.get(slug) || { slug, name: slug }
+      }
+    }
+
+    return null
+  }
+
+  if (volumeTags.length > 0) {
+    for (const volume of volumeTags) {
+      const data = await apiGet("posts/", {
+        filter: `tag:${volume.slug}`,
+        limit: "all",
+        include: "tags,authors",
+        formats: "html",
+        order: "published_at desc"
+      })
+
+      for (const post of data.posts || []) {
+        if (!collectedBySlug.has(post.slug)) {
+          const category = categoryForPost(post)
+
+          if (category) {
+            const entry = { post, category, volume }
+            collectedBySlug.set(post.slug, entry)
+            collected.push(entry)
+          }
+        }
+      }
+    }
+  } else {
+    for (const tag of tags) {
+      const data = await apiGet("posts/", {
+        filter: `tag:${tag.slug}`,
+        limit: "all",
+        include: "tags,authors",
+        formats: "html",
+        order: "published_at desc"
+      })
+
+      for (const post of data.posts || []) {
+        if (!collectedBySlug.has(post.slug)) {
+          const category = post.primary_tag || (post.tags || []).find((item) => categorySet.has(item.slug)) || tag
+          const entry = { post, category }
+          collectedBySlug.set(post.slug, entry)
+          collected.push(entry)
+        }
       }
     }
   }
@@ -130,14 +200,21 @@ async function main() {
   const staticPosts = []
   const linkBySlug = new Map()
 
-  for (const { post, category } of collected) {
+  for (const { post, category, volume } of collected) {
     const featureImage = await downloadImage(post)
-    const primaryTag = { slug: category.slug, name: category.name, url: `?category=${category.slug}` }
-    const url = `?category=${category.slug}&recipe=${post.slug}`
+    const tagQuery = volume
+      ? `volume=${volume.slug}&category=${category.slug}`
+      : `category=${category.slug}`
+    const primaryTag = { slug: category.slug, name: category.name, url: `?${tagQuery}` }
+    const url = `?${tagQuery}&recipe=${post.slug}`
     const postTags = (post.tags || []).map((tag) => ({ slug: tag.slug, name: tag.name }))
 
     if (!postTags.some((tag) => tag.slug === category.slug)) {
       postTags.push({ slug: category.slug, name: category.name })
+    }
+
+    if (volume && !postTags.some((tag) => tag.slug === volume.slug)) {
+      postTags.push({ slug: volume.slug, name: volume.name })
     }
 
     staticPosts.push({
@@ -186,7 +263,11 @@ async function main() {
   await fs.copyFile(path.join(builtDir, "index.js"), path.join(ASSETS_DIR, "index.js"))
   await fs.writeFile(path.join(DOCS_DIR, ".nojekyll"), "")
 
-  const dataJson = JSON.stringify({ tags: staticTags, posts: staticPosts }).replaceAll("<", "\\u003c")
+  const dataJson = JSON.stringify({
+    tags: staticTags,
+    volumeTags,
+    posts: staticPosts
+  }).replaceAll("<", "\\u003c")
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -195,10 +276,10 @@ async function main() {
     <meta name="color-scheme" content="light">
     <title>The Kitchen Archive</title>
     <meta name="description" content="The Kitchen Archive — a warm editorial recipe archive for Ghost.">
-    <link rel="stylesheet" href="assets/theme.css?v=1">
+    <link rel="stylesheet" href="assets/theme.css?v=2">
     <style>
         :root {
-            --bg-color: #F4F1EA;
+            --bg-color: ${backgroundColor};
         }
     </style>
 </head>
@@ -211,7 +292,7 @@ ${body.trim()}
 `
 
   await fs.writeFile(path.join(DOCS_DIR, "index.html"), html)
-  console.log(`exported ${staticTags.length} categories and ${staticPosts.length} recipes to docs/`)
+  console.log(`exported ${staticTags.length} categories, ${volumeTags.length} volumes and ${staticPosts.length} recipes to docs/`)
 }
 
 main().catch((error) => {

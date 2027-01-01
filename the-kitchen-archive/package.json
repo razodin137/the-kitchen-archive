@@ -44,8 +44,13 @@
         "custom": {
             "archive_issue": {
                 "type": "text",
-                "default": "EST. 2025 // VOL. II",
-                "description": "Small line under the title — the volume or issue marker."
+                "default": "EST. 2025",
+                "description": "Meta prefix under the title."
+            },
+            "volume_tags": {
+                "type": "text",
+                "default": "",
+                "description": "Comma-separated volume tag slugs."
             },
             "category_tags": {
                 "type": "text",

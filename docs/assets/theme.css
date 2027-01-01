@@ -113,6 +113,7 @@
   --font-body: "Lora", serif;
   --font-mono: "Courier New", monospace;
   --ease-smooth: cubic-bezier(0.33, 1, 0.68, 1);
+  --shell-gutter: 24px;
 
   /* Ghost custom-font hooks. */
   --gh-font-heading: var(--font-display);
@@ -130,6 +131,7 @@ body {
   font-family: var(--font-body);
   color: var(--text-main);
   background-color: var(--bg-color);
+  transition: background-color 0.28s var(--ease-smooth);
 }
 
 /* The book: the one-viewport shell plus the footer that slides up below it. */
@@ -147,7 +149,7 @@ body.at-footer .book {
   flex-direction: column;
   gap: 0;
   height: 100vh;
-  padding: 40px;
+  padding: var(--shell-gutter);
   overflow: hidden;
   transition: padding-top 0.28s var(--ease-smooth);
 }
@@ -161,7 +163,7 @@ header {
   align-items: flex-start;
   justify-content: space-between;
   max-height: 200px;
-  padding: 20px 0;
+  padding: 16px 0;
   overflow: hidden;
   background: var(--bg-color);
   border-bottom: var(--border);
@@ -169,7 +171,8 @@ header {
     max-height 0.28s var(--ease-smooth),
     padding 0.28s var(--ease-smooth),
     border-bottom-width 0.28s var(--ease-smooth),
-    opacity 0.18s ease;
+    opacity 0.18s ease,
+    background-color 0.28s var(--ease-smooth);
 }
 
 .brand-group {
@@ -197,6 +200,106 @@ h1 {
   font-size: 0.75rem;
   color: var(--accent);
   letter-spacing: 1px;
+}
+
+.volume-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.volume-picker {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.volume-picker[hidden],
+.volume-footer[hidden] {
+  display: none;
+}
+
+.volume-separator {
+  white-space: pre;
+}
+
+.volume-toggle {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: uppercase;
+  letter-spacing: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.volume-toggle:hover {
+  font-style: italic;
+}
+
+.volume-toggle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.volume-caret {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -2px);
+  transition: transform 0.28s var(--ease-smooth);
+}
+
+.volume-toggle[aria-expanded="true"] .volume-caret {
+  transform: rotate(-135deg) translate(-2px, 1px);
+}
+
+.volume-menu {
+  position: fixed;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 6px 0;
+  background: var(--card-bg);
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+
+.volume-menu[hidden] {
+  display: none;
+}
+
+.volume-option {
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-main);
+  text-transform: uppercase;
+  text-decoration: none;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.volume-option:hover,
+.volume-option:focus-visible {
+  color: var(--accent);
+  background: var(--bg-color);
+  outline: none;
+}
+
+.volume-option[aria-selected="true"] {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.volume-footer {
+  display: inline;
 }
 
 .controls {
@@ -363,15 +466,18 @@ nav.category-tabs {
   flex-shrink: 0;
   gap: 40px;
   max-height: 160px;
-  padding: 20px 0 10px;
+  padding: 16px 0 10px;
   overflow: hidden;
   background: var(--bg-color);
-  border-bottom: var(--border);
   transition:
     max-height 0.28s var(--ease-smooth),
     padding 0.28s var(--ease-smooth),
-    border-bottom-width 0.28s var(--ease-smooth),
-    opacity 0.18s ease;
+    opacity 0.18s ease,
+    background-color 0.28s var(--ease-smooth);
+}
+
+nav.category-tabs[hidden] {
+  display: none;
 }
 
 .tab-btn {
@@ -408,16 +514,21 @@ nav.category-tabs {
 }
 
 /* --- MARQUEE --- */
+/* Full bleed: negative gutter margins reach the shell edge, so the track is
+ * clipped by the screen edge instead of the paper frame. No 100vw, so a
+ * classic scrollbar never changes the width or adds horizontal overflow. */
 .marquee-container {
   position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
   height: 50px;
+  margin: 0 calc(var(--shell-gutter) * -1);
   overflow: hidden;
   color: var(--text-main);
   white-space: nowrap;
   background: var(--card-bg);
+  border-top: var(--border);
   border-bottom: var(--border);
 }
 
@@ -460,7 +571,7 @@ nav.category-tabs {
   display: flex;
   flex-grow: 1;
   flex-direction: column;
-  margin-top: 20px;
+  margin-top: 16px;
   overflow-y: auto;
   background: var(--card-bg);
   border: var(--border);
@@ -672,7 +783,7 @@ ul.ing-list li {
 /* --- PAGE END: comments drawer above the footer --- */
 .page-end {
   max-height: 100vh;
-  padding: 0 40px 40px;
+  padding: 0 var(--shell-gutter) var(--shell-gutter);
   overflow-y: auto;
   visibility: hidden;
   transition: visibility 0s linear 0.28s;
@@ -789,6 +900,7 @@ body.at-footer .page-end {
 /* --- SITE FOOTER --- */
 .site-footer {
   background: var(--bg-color);
+  transition: background-color 0.28s var(--ease-smooth);
 }
 
 .footer-inner {
@@ -848,7 +960,15 @@ body.at-footer .page-end {
 
 /* --- READING MODE: fold the chrome, keep the marquee --- */
 body.is-reading .shell {
-  padding-top: 15px;
+  padding-top: 12px;
+}
+
+body.is-reading .marquee-container {
+  border-top-width: 0;
+}
+
+body.is-reading header {
+  border-bottom-width: 0;
 }
 
 body.is-reading header,
@@ -856,14 +976,13 @@ body.is-reading nav.category-tabs {
   max-height: 0;
   padding-top: 0;
   padding-bottom: 0;
-  border-bottom-width: 0;
   opacity: 0;
 }
 
 /* RESPONSIVE */
 @media (max-width: 800px) {
-  .shell {
-    padding: 15px;
+  :root {
+    --shell-gutter: 12px;
   }
 
   h1 {
@@ -893,10 +1012,6 @@ body.is-reading nav.category-tabs {
     gap: 20px;
   }
 
-  .page-end {
-    padding: 0 15px 30px;
-  }
-
   .comments-toggle {
     gap: 14px;
     padding: 16px 20px;
@@ -921,7 +1036,8 @@ body.is-reading nav.category-tabs {
   header,
   nav.category-tabs,
   .page-end,
-  .comments-caret {
+  .comments-caret,
+  .volume-caret {
     transition: none;
   }
 

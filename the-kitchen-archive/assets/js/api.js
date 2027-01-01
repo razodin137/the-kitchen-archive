@@ -33,13 +33,42 @@ async function fetchJson(url) {
   return response.json()
 }
 
-function categoryTagSlugs() {
-  const raw = document.documentElement.dataset.categoryTags || ""
-  return raw.split(",").map((slug) => slug.trim()).filter(Boolean)
+function parseSlugList(raw) {
+  return (raw || "").split(",").map((slug) => slug.trim()).filter(Boolean)
+}
+
+function sortBySlugs(tags, slugs) {
+  if (slugs.length === 0) {
+    return tags
+  }
+
+  const order = new Map(slugs.map((slug, index) => [ slug, index ]))
+
+  return tags.toSorted((a, b) => {
+    const aIndex = order.has(a.slug) ? order.get(a.slug) : slugs.length
+    const bIndex = order.has(b.slug) ? order.get(b.slug) : slugs.length
+    return aIndex - bIndex
+  })
 }
 
 function staticArchive() {
   return window.KITCHEN_ARCHIVE_DATA || null
+}
+
+export function volumeTagSlugs() {
+  const archive = staticArchive()
+
+  if (archive && Array.isArray(archive.volumeTags)) {
+    return archive.volumeTags.map((tag) => tag.slug).filter(Boolean)
+  }
+
+  return parseSlugList(document.documentElement.dataset.volumeTags)
+}
+
+function categoryTagSlugs() {
+  const volumes = new Set(volumeTagSlugs())
+  return parseSlugList(document.documentElement.dataset.categoryTags)
+    .filter((slug) => !volumes.has(slug))
 }
 
 export function categoryLabel(tag) {
@@ -50,18 +79,82 @@ export function categoryLabel(tag) {
   return tag.name || ""
 }
 
-export async function fetchCategoryTags() {
+let categoryTagsCache = null
+let volumeTagsCache = null
+
+export function fetchCategoryTags() {
+  if (categoryTagsCache) {
+    return categoryTagsCache
+  }
+
+  categoryTagsCache = (async () => {
+    const archive = staticArchive()
+    const volumeSlugs = new Set(volumeTagSlugs())
+    const configured = categoryTagSlugs()
+
+    if (archive) {
+      const tags = (archive.tags || []).filter((tag) => !volumeSlugs.has(tag.slug))
+      return sortBySlugs(tags, configured)
+    }
+
+    const params = { limit: "all", include: "count.posts", order: "created_at asc" }
+    params.filter = configured.length > 0 ? `slug:[${configured.join(",")}]` : "visibility:public"
+    const data = await fetchJson(apiEndpoint("tags/", params))
+    const tags = (data.tags || []).filter((tag) => {
+      return !volumeSlugs.has(tag.slug) && tag.visibility !== "internal"
+    })
+
+    return configured.length > 0 ? sortBySlugs(tags, configured) : tags
+  })()
+
+  return categoryTagsCache
+}
+
+export function fetchVolumeTags() {
+  if (volumeTagsCache) {
+    return volumeTagsCache
+  }
+
+  volumeTagsCache = (async () => {
+    const archive = staticArchive()
+    const slugs = volumeTagSlugs()
+
+    if (archive) {
+      return sortBySlugs(archive.volumeTags || [], slugs)
+    }
+
+    if (slugs.length === 0) {
+      return []
+    }
+
+    const data = await fetchJson(apiEndpoint("tags/", {
+      filter: `slug:[${slugs.join(",")}]`,
+      limit: "all",
+      include: "count.posts"
+    }))
+
+    return sortBySlugs(data.tags || [], slugs)
+  })()
+
+  return volumeTagsCache
+}
+
+export async function fetchVolumePosts(slug) {
   const archive = staticArchive()
 
   if (archive) {
-    return archive.tags || []
+    return (archive.posts || []).filter((post) => (post.tags || []).some((tag) => tag.slug === slug))
   }
 
-  const slugs = categoryTagSlugs()
-  const params = { limit: "all", include: "count.posts", order: "created_at asc" }
-  params.filter = slugs.length > 0 ? `slug:[${slugs.join(",")}]` : "visibility:public"
-  const data = await fetchJson(apiEndpoint("tags/", params))
-  return data.tags || []
+  const data = await fetchJson(apiEndpoint("posts/", {
+    filter: `tag:${slug}`,
+    limit: "all",
+    include: "tags,authors",
+    formats: "html",
+    order: "published_at desc"
+  }))
+
+  return data.posts || []
 }
 
 export async function fetchPostsForTag(slug) {

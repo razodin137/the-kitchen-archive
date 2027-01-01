@@ -1,18 +1,34 @@
 {{!< default}}
 {{#post}}
-{{> "archive-tabs"}}
-
-{{#if primary_tag}}
-    {{#get "posts" filter="tag:{{primary_tag.slug}}" order="published_at desc" limit="100"}}
-        {{> "marquee-posts"}}
-    {{/get}}
+{{#if @custom.volume_tags}}
+    {{#if @custom.category_tags}}
+        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.volume_tags}}]+tag:[{{@custom.category_tags}}]" limit="1" as |recipeMatches|}}
+            {{#if recipeMatches}}
+                {{> "post-recipe" ..}}
+            {{else}}
+                {{> "post-default" ..}}
+            {{/if}}
+        {{/get}}
+    {{else}}
+        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.volume_tags}}]" limit="1" as |recipeMatches|}}
+            {{#if recipeMatches}}
+                {{> "post-recipe" ..}}
+            {{else}}
+                {{> "post-default" ..}}
+            {{/if}}
+        {{/get}}
+    {{/if}}
 {{else}}
-    <div class="marquee-container">
-        <div class="marquee-track" id="marquee-track" data-marquee-track></div>
-    </div>
+    {{#if @custom.category_tags}}
+        {{#get "posts" filter="id:{{id}}+tag:[{{@custom.category_tags}}]" limit="1" as |recipeMatches|}}
+            {{#if recipeMatches}}
+                {{> "post-recipe" ..}}
+            {{else}}
+                {{> "post-default" ..}}
+            {{/if}}
+        {{/get}}
+    {{else}}
+        {{> "post-recipe"}}
+    {{/if}}
 {{/if}}
-
-<main class="viewport" data-recipe-page{{#if primary_tag}} data-active-category="{{primary_tag.slug}}"{{/if}}>
-    {{> "recipe"}}
-</main>
 {{/post}}

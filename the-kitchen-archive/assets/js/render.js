@@ -33,6 +33,7 @@ export function renderRecipeElement(post) {
   article.dataset.recipeSlug = post.slug
   article.dataset.postId = post.id || ""
   article.dataset.commentId = post.comment_id || ""
+  article.dataset.tagSlugs = (post.tags || []).map((tag) => tag.slug).join(" ")
 
   if (post.comments) {
     article.dataset.comments = "true"
@@ -88,7 +89,7 @@ export function renderResultElement(post, index = 0) {
   link.style.animationDelay = `${index * 0.05}s`
 
   const category = post.categoryLabel || categoryLabel(recipeCategory(post))
-  const meta = [ category, post.custom_excerpt ].filter(Boolean).join(" // ")
+  const meta = [ post.volumeLabel, category, post.custom_excerpt ].filter(Boolean).join(" // ")
 
   link.append(
     element("span", "title", post.title),

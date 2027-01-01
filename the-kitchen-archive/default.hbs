@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{@site.locale}}" data-ghost-site="{{@site.url}}" data-ghost-api="{{content_api_url}}" data-ghost-key="{{content_api_key}}" data-ghost-title="{{@site.title}}" data-ghost-admin="{{@site.url}}/ghost/" data-ghost-accent="{{@site.accent_color}}" data-comments-access="{{@site.comments_access}}" data-category-tags="{{@custom.category_tags}}">
+<html lang="{{@site.locale}}" data-ghost-site="{{@site.url}}" data-ghost-api="{{content_api_url}}" data-ghost-key="{{content_api_key}}" data-ghost-title="{{@site.title}}" data-ghost-admin="{{@site.url}}/ghost/" data-ghost-accent="{{@site.accent_color}}" data-comments-access="{{@site.comments_access}}" data-category-tags="{{@custom.category_tags}}" data-volume-tags="{{@custom.volume_tags}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{meta_title}}</title>
-    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=21">
+    <link rel="stylesheet" href="{{asset "built/screen.css"}}?v=26">
     <style>
         :root {
             --bg-color: {{@custom.background_color}};
@@ -19,8 +19,26 @@
             <header>
                 <div class="brand-group">
                     <h1><a href="{{@site.url}}/">{{@site.title}}</a></h1>
-                    {{#if @custom.archive_issue}}
-                        <div class="meta-tag">{{@custom.archive_issue}}</div>
+                    {{#if @custom.volume_tags}}
+                        <div class="meta-tag volume-meta">
+                            {{#if @custom.archive_issue}}
+                                <span class="meta-prefix">{{@custom.archive_issue}}</span>
+                            {{/if}}
+                            <div class="volume-picker" data-volume-picker hidden>
+                                {{#if @custom.archive_issue}}
+                                    <span class="volume-separator" aria-hidden="true"> // </span>
+                                {{/if}}
+                                <button class="volume-toggle" type="button" data-volume-toggle aria-haspopup="listbox" aria-expanded="false" aria-controls="volume-menu">
+                                    <span data-volume-label></span>
+                                    <span class="volume-caret" aria-hidden="true"></span>
+                                </button>
+                                <div class="volume-menu" id="volume-menu" role="listbox" data-volume-menu hidden></div>
+                            </div>
+                        </div>
+                    {{else}}
+                        {{#if @custom.archive_issue}}
+                            <div class="meta-tag">{{@custom.archive_issue}}</div>
+                        {{/if}}
                     {{/if}}
                 </div>
                 <div class="controls">
@@ -50,8 +68,22 @@
                 <div class="footer-inner">
                     <div class="brand-group">
                         <p class="footer-title"><a href="{{@site.url}}/">{{@site.title}}</a></p>
-                        {{#if @custom.archive_issue}}
-                            <div class="meta-tag">{{@custom.archive_issue}}</div>
+                        {{#if @custom.volume_tags}}
+                            <div class="meta-tag">
+                                {{#if @custom.archive_issue}}
+                                    <span class="meta-prefix">{{@custom.archive_issue}}</span>
+                                {{/if}}
+                                <span class="volume-footer" data-volume-footer-wrap hidden>
+                                    {{#if @custom.archive_issue}}
+                                        <span class="volume-separator" aria-hidden="true"> // </span>
+                                    {{/if}}
+                                    <span data-volume-footer></span>
+                                </span>
+                            </div>
+                        {{else}}
+                            {{#if @custom.archive_issue}}
+                                <div class="meta-tag">{{@custom.archive_issue}}</div>
+                            {{/if}}
                         {{/if}}
                     </div>
                     <div class="footer-note">
@@ -71,7 +103,7 @@
 
     {{> "modals"}}
 
-    <script src="{{asset "built/index.js"}}?v=21"></script>
+    <script src="{{asset "built/index.js"}}?v=26"></script>
     {{ghost_foot}}
 </body>
 </html>

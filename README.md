@@ -21,10 +21,10 @@ A warm, editorial recipe archive theme for Ghost 6, ported directly from the Kit
 
 The theme is not an editorial reinterpretation of a recipe site. It keeps the artifact's exact shell:
 
-- A fixed `100vh` bone-paper frame with 40px margins, hairline rules and a single bordered paper viewport.
+- A fixed `100vh` bone-paper frame with a 24px gutter, hairline rules and a single bordered paper viewport.
 - Playfair Display for display, Lora for reading, Courier New for the small meta labels.
 - A terracotta accent (`#a65d46`), warm charcoal ink (`#2b2626`) and paper white (`#fffefc`).
-- A 50px scrolling marquee under the category tabs.
+- A 50px full-bleed scrolling marquee under the category tabs; the track runs edge to edge and clips at the screen edge instead of the paper frame.
 - A recipe hero capped at 40% of the viewport height, followed by a 1fr / 2fr Ingredients + Preparation grid.
 - Original Search and Full Index overlays, including the italic 3rem search field and slide-up results.
 
@@ -32,13 +32,17 @@ The archive shell is exactly one viewport tall; scrolling past the end of the re
 
 ## Features
 
-- **Tags are categories.** Public tags become category tabs. Tabs only swap the marquee; they do not auto-open a recipe.
-- **Posts are recipes.** The homepage starts on `Select a recipe from the menu above...`. Clicking a marquee item fades that recipe into the paper viewport after 300 ms and updates the URL to `/?category=<tag>&recipe=<slug>`.
-- **Ghost-native deep links.** Direct visits to `/<slug>/` render the same header, tabs, marquee and viewport with that recipe open. `/tag/<slug>/` renders the same archive shell with that chapter active.
-- **One post body, two columns.** Ghost post content is split at the `Ingredients` and `Preparation` headings. Ingredient lists and preparation paragraphs land in the artifact's columns.
-- **Search and Index.** Search matches recipe names, ingredients, tasting notes and categories. Index is a flat list with `Category // Tasting note` metadata. Both use Ghost's Content API and work on every page. `/` or `⌘K` opens Search; `Esc` closes it.
+- **Volumes are public tags.** List volume tag slugs in the **Volume tags** theme setting (for example `vol1,vol2`). The tag name becomes the dropdown label and the tag's **Accent color** becomes the page background for that volume; leaving the setting empty keeps the single-archive behaviour. `/tag/vol1/` is a volume landing page.
+- **Tags are categories, scoped per volume.** The **Category tags** setting is the master allowlist. For the active volume, only categories that both appear in that allowlist and have at least one post in the volume become tabs. Tabs only swap the marquee; they do not auto-open a recipe. If the setting is empty, all public tags except the volume tags are candidates.
+- **Posts are recipes.** The homepage starts on `Select a recipe from the menu above...`. Clicking a marquee item fades that recipe into the paper viewport after 300 ms and updates the URL to `/?volume=<vol>&category=<tag>&recipe=<slug>` (volume landing pages use `/tag/<vol>/?category=<tag>&recipe=<slug>`).
+- **Ghost-native deep links.** Direct visits to `/<slug>/` render the same header, tabs, marquee and viewport with that recipe open, scoped to the post's volume. `/tag/<vol>/` renders a volume landing page; `/tag/<category>/?volume=<vol>` renders that category inside a volume.
+- **One post body, two columns.** Recipe posts split Ghost post content at the `Ingredients` and `Preparation` headings. Ingredient lists and preparation paragraphs land in the artifact's columns.
+- **Default post view.** A post that lacks a configured volume tag or an allowlisted category (or both) renders like a page: title, feature image and body inside the paper viewport, with no tabs, marquee or recipe split. These pages and author/page/error views keep the theme's default background color and accent, and hide the volume picker.
+- **Author pages list recipes only.** Author archives query posts that match the configured volume + category structure; unfiled posts remain reachable by direct link and render in the default post view.
+- **Search and Index.** Search matches recipe names, ingredients, tasting notes, categories and volumes. Index is a flat list with `Volume // Category // Tasting note` metadata. Both search across all volumes using Ghost's Content API and work on every page. `/` or `⌘K` opens Search; `Esc` closes it.
 - **Native comments drawer.** Below the recipe box, a separate "Join the conversation" box shows the Ghost comment count and opens into Ghost's native comments UI for the active recipe when expanded. The script loads on first open; logged-out readers get the default Ghost sign-up CTA, signed-in members get the comment thread and composer. Inline recipe switches remount it for the new post, and the drawer hides when comments are off or the post is inaccessible.
-- **Server-rendered first screen.** Tabs, the first marquee and direct recipe pages work before JavaScript loads; the bundle takes over category switching, inline recipes, history and modals.
+- **Volume picker.** The meta line under the site title becomes `EST. 2025 // Vol. I` with a small dropdown caret. Selecting a volume opens its landing page; the active volume's Accent color tints the page background. With **Volume tags** empty, the static archive issue line is shown instead.
+- **Server-rendered first screen.** With volumes off, tabs, the first marquee and direct recipe pages are server-rendered before JavaScript loads. With volumes on, tabs and marquee are built from the active volume's posts; the bundle handles volume/category switching, inline recipes, history, volume backgrounds and modals.
 - **Responsive artifact breakpoint.** Below 800px the margins shrink to 15px, the recipe body stacks to one column and the search field widens to 85%.
 - **Self-hosted fonts.** Playfair Display and Lora are bundled under the SIL Open Font License in `the-kitchen-archive/assets/built/`.
 
@@ -66,19 +70,24 @@ GHOST_URL=http://localhost:2368/ node bin/export-pages.mjs
 2. In Ghost Admin, open **Settings → Design & branding → Change theme → Upload theme**, choose the zip and activate it.
 3. Set **Site title** to `The Kitchen Archive`.
 4. Under **Theme settings**, set:
-   - **Archive issue**: `EST. 2025 // VOL. II`
+   - **Archive issue**: `EST. 2025`
+   - **Volume tags**: `vol1,vol2` (or leave empty for the single-archive layout)
    - **Category tags**: `aperitifs-drinks,savory-provisions,confections-sweets`
-   - **Background color**: `#F4F1EA`
+   - **Background color**: `#F4F1EA` (fallback when a volume tag has no Accent color)
 5. Create the category tags and one post per recipe. Fill **Custom excerpt** with the tasting note (for example `BOURBON / SMOKE`) and set a **Feature image** for the hero.
+6. To enable volumes, create one public tag per volume (for example `Vol. I` with slug `vol1`, `Vol. II` with slug `vol2`), optionally pick an **Accent color** in each tag's settings to set that volume's page background, and give every recipe exactly one volume tag with the category as its primary tag.
 
-If **Category tags** is left empty, every public tag becomes a category tab.
+If **Category tags** is left empty, every public tag except the volume tags becomes a category tab. If **Volume tags** is empty, volumes are off and a single archive renders as before.
 
 ## Content model
 
 | You want                    | Do this                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------- |
 | a category tab              | a public tag; list its slug in **Category tags**, or leave that setting empty               |
-| a recipe                    | a published post whose **primary tag** is the category                                      |
+| a volume                    | a public tag whose slug is listed in **Volume tags**; give each recipe exactly one          |
+| a volume background color   | the volume tag's **Accent color** in Ghost tag settings                                     |
+| a recipe                    | a published post whose **primary tag** is the category, tagged with its volume              |
+| a default (page-like) post  | any post without a volume tag or without an allowlisted category                            |
 | the tasting note            | post **Custom excerpt** in caps, e.g. `BOURBON / SMOKE`                                     |
 | the hero                    | post **Feature image**                                                                      |
 | ingredients and preparation | post body: `<h2>Ingredients</h2>` + bulleted list, then `<h2>Preparation</h2>` + paragraphs |
@@ -88,26 +97,27 @@ Accepted preparation headings are `Preparation`, `Method`, `Directions` and `Ins
 
 ## Theme settings
 
-| Setting            | Type  | Default                | Notes                                                       |
-| ------------------ | ----- | ---------------------- | ----------------------------------------------------------- |
-| `archive_issue`    | text  | `EST. 2025 // VOL. II` | Small meta line under the site title                        |
-| `category_tags`    | text  | empty                  | Comma-separated tag slugs for tabs; empty = all public tags |
-| `background_color` | color | `#F4F1EA`              | Page background color                                       |
+| Setting            | Type  | Default     | Notes                                                                                 |
+| ------------------ | ----- | ----------- | ------------------------------------------------------------------------------------- |
+| `archive_issue`    | text  | `EST. 2025` | Small meta prefix under the site title; the volume label follows after `//`           |
+| `volume_tags`      | text  | empty       | Comma-separated public volume tag slugs in dropdown order; empty = no volumes         |
+| `category_tags`    | text  | empty       | Comma-separated master tag slugs for tabs; empty = all public tags except volume tags |
+| `background_color` | color | `#F4F1EA`   | Fallback page background; a volume tag's Accent color overrides it while active       |
 
 ## Repository layout
 
 ```text
 the-kitchen-archive/        Ghost 6 theme source + packaged theme README and screenshots
-  default.hbs               shell (header, Search/Index modals, body), comments drawer, site footer, bundled script
+  default.hbs               shell (header, volume picker, Search/Index modals, body), comments drawer, site footer, bundled script
   index.hbs                 archive homepage
   post.hbs                  recipe page inside the archive shell
   tag.hbs                   chapter view inside the archive shell
   page.hbs                  static page inside the paper viewport
   author.hbs                author page inside the paper viewport
   error.hbs                 error page inside the paper viewport
-  partials/                 tabs, marquee, modals and server-rendered recipe skeleton
+  partials/                 tabs, marquee, modals, recipe/default post views, author list and server-rendered recipe skeleton
   assets/css/screen.css     the artifact-faithful stylesheet
-  assets/js/                api, render, comments, recipe, search, archive, shell, index modules
+  assets/js/                api, render, comments, volumes, recipe, search, archive, shell, index modules
   assets/built/             compiled CSS bundle, fonts, font licenses and index.js
   screenshots/              README preview images
 docs/                       generated GitHub Pages static demo
@@ -134,7 +144,7 @@ npx --yes gscan@6.8.0 the-kitchen-archive
 
 When editing `the-kitchen-archive/assets/css/screen.css`, bump the `?v=` query on the import in `the-kitchen-archive/assets/built/screen.css`. When editing any JS module, rerun `node bin/bundle.mjs` and bump the script/stylesheet versions in `the-kitchen-archive/default.hbs`.
 
-Bundle order is fixed in `bin/bundle.mjs`: `api → render → comments → recipe → search → archive → shell → index`.
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → comments → volumes → recipe → search → archive → shell → index`.
 
 ## Checks
 
