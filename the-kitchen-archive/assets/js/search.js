@@ -1,5 +1,5 @@
-import { categoryLabel, fetchCategoryTags, fetchPostsForTag, fetchVolumePosts, fetchVolumeTags, stripHtml } from "./api.js"
-import { element, renderResultElement } from "./render.js"
+import { categoryLabel, fetchCategoryTags, fetchPostsForTag, fetchSearchIndex, fetchVolumePosts, fetchVolumeTags, stripHtml } from "./api.js"
+import { element, renderResultElement, renderSearchResultElement } from "./render.js"
 import { getActiveVolume } from "./volumes.js"
 
 function searchCategory(post, categoryBySlug, volumeSlugs) {
@@ -20,6 +20,34 @@ function searchCategory(post, categoryBySlug, volumeSlugs) {
   return null
 }
 
+const SEARCH_DIACRITICS = /[\u0300-\u036F]/g
+const SEARCH_WHITESPACE = /\s+/
+
+function normalizeSearchText(value) {
+  return (value || "").toLowerCase().normalize("NFKD").replace(SEARCH_DIACRITICS, "")
+}
+
+function searchScore(item, query) {
+  const title = normalizeSearchText(item.title || item.name || "")
+
+  if (title === query) {
+    return 3
+  }
+
+  if (title.startsWith(query)) {
+    return 2
+  }
+
+  return title.includes(query) ? 1 : 0
+}
+
+function matchSearchItems(items, terms, query) {
+  return items
+    .filter((item) => terms.every((term) => item.searchText.includes(term)))
+    .toSorted((a, b) => searchScore(b, query) - searchScore(a, query))
+    .slice(0, 40)
+}
+
 /* Search and Index modals, populated from the Ghost Content API. */
 export function initSearch() {
   const searchModal = document.getElementById("search-modal")
@@ -33,7 +61,7 @@ export function initSearch() {
   const searchResults = document.getElementById("search-results")
   const indexResults = document.getElementById("index-results")
   const indexModalTitle = document.getElementById("index-modal-title")
-  const state = { posts: [], categoryTags: [], volumes: [], loaded: false, loading: null, returnFocus: null }
+  const state = { posts: [], categoryTags: [], volumes: [], loaded: false, loading: null, search: null, searchLoading: null, returnFocus: null }
   let activeModal = null
 
   async function ensureIndex() {
@@ -102,21 +130,100 @@ export function initSearch() {
     return state.loading
   }
 
+  async function ensureSearchIndex() {
+    if (state.search) {
+      return state.search
+    }
+
+    if (state.searchLoading) {
+      return state.searchLoading
+    }
+
+    state.searchLoading = fetchSearchIndex().then((index) => {
+      const search = {
+        posts: index.posts.map((post) => ({
+          ...post,
+          searchText: normalizeSearchText(`${post.title} ${post.excerpt || ""}`)
+        })),
+        tags: index.tags.map((tag) => ({
+          ...tag,
+          searchText: normalizeSearchText(tag.name)
+        })),
+        authors: index.authors.map((author) => ({
+          ...author,
+          searchText: normalizeSearchText(author.name)
+        }))
+      }
+
+      state.search = search
+      state.searchLoading = null
+      return search
+    }).catch((error) => {
+      state.searchLoading = null
+      throw error
+    })
+
+    return state.searchLoading
+  }
+
+  function appendSearchGroup(heading, items, renderItem, startIndex) {
+    if (items.length === 0) {
+      return startIndex
+    }
+
+    const group = element("section", "index-group")
+    const list = element("div", "index-group-list")
+    list.setAttribute("role", "list")
+    group.append(element("h3", "index-group-heading", heading), list)
+    let nextIndex = startIndex
+
+    for (const item of items) {
+      list.append(renderItem(item, nextIndex))
+      nextIndex += 1
+    }
+
+    searchResults.append(group)
+    return nextIndex
+  }
+
   function renderSearchResults(query) {
-    const trimmed = query.trim().toLowerCase()
     searchResults.replaceChildren()
 
-    if (trimmed.length < 2) {
+    const normalized = normalizeSearchText(query.trim())
+    const terms = normalized.split(SEARCH_WHITESPACE).filter(Boolean)
+
+    if (normalized.length < 2 || !state.search || terms.length === 0) {
       return
     }
 
-    const matches = state.posts
-      .filter((post) => post.searchText.includes(trimmed))
-      .slice(0, 60)
+    let itemIndex = 0
+    const posts = matchSearchItems(state.search.posts, terms, normalized)
+    const tags = matchSearchItems(state.search.tags, terms, normalized)
+    const authors = matchSearchItems(state.search.authors, terms, normalized)
 
-    matches.forEach((post, index) => {
-      searchResults.append(renderResultElement(post, index))
-    })
+    itemIndex = appendSearchGroup("Archives", posts, (post, index) => {
+      return renderSearchResultElement({
+        title: post.title,
+        meta: post.excerpt || "Archive",
+        url: post.url
+      }, index)
+    }, itemIndex)
+
+    itemIndex = appendSearchGroup("Categories", tags, (tag, index) => {
+      return renderSearchResultElement({
+        title: tag.name,
+        meta: "Category",
+        url: tag.url
+      }, index)
+    }, itemIndex)
+
+    appendSearchGroup("Authors", authors, (author, index) => {
+      return renderSearchResultElement({
+        title: author.name,
+        meta: "Author",
+        url: author.url
+      }, index)
+    }, itemIndex)
   }
 
   function orderedIndexPosts(volume) {
@@ -206,7 +313,7 @@ export function initSearch() {
     searchInput?.focus()
 
     try {
-      await ensureIndex()
+      await ensureSearchIndex()
 
       if (searchInput && searchInput.value.trim().length >= 2) {
         renderSearchResults(searchInput.value)
@@ -223,7 +330,7 @@ export function initSearch() {
     const volume = document.querySelector("[data-home-hero]") ? null : getActiveVolume()
 
     if (indexModalTitle) {
-      indexModalTitle.textContent = volume ? `Recipes Index — ${volume.name}` : "Recipes Index"
+      indexModalTitle.textContent = volume ? `Index - ${volume.name}` : "Recipes Index"
     }
 
     try {
@@ -235,9 +342,9 @@ export function initSearch() {
   }
 
   searchInput?.addEventListener("input", async () => {
-    if (!state.loaded) {
+    if (!state.search) {
       try {
-        await ensureIndex()
+        await ensureSearchIndex()
       } catch (error) {
         console.error(error)
         return
@@ -281,12 +388,17 @@ export function initSearch() {
       return
     }
 
+    const slug = result.dataset.resultSlug
+
+    if (!slug) {
+      return
+    }
+
     if (!document.querySelector("[data-archive]")) {
       return
     }
 
     event.preventDefault()
-    const slug = result.dataset.resultSlug
     closeAllModals()
     document.dispatchEvent(new CustomEvent("archive:open-recipe", { detail: { slug } }))
   })

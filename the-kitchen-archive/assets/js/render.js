@@ -81,6 +81,19 @@ export function renderRecipeElement(post) {
   return article
 }
 
+export function renderSearchResultElement({ title, meta, url }, index = 0) {
+  const link = element("a", "result-item")
+  link.href = url
+  link.setAttribute("role", "listitem")
+  link.style.animationDelay = `${index * 0.05}s`
+  link.append(
+    element("span", "title", title),
+    element("span", "meta", meta)
+  )
+
+  return link
+}
+
 export function renderResultElement(post, index = 0, options = {}) {
   const link = element("a", "result-item")
   link.href = post.url

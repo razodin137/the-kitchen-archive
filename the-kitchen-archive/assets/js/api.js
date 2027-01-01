@@ -174,6 +174,40 @@ export async function fetchPostsForTag(slug) {
   return data.posts || []
 }
 
+export async function fetchSearchIndex() {
+  const archive = staticArchive()
+
+  if (archive) {
+    const posts = (archive.posts || []).map((post) => ({
+      id: post.id || post.slug,
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.custom_excerpt || stripHtml(post.html).slice(0, 160),
+      url: post.url
+    }))
+    const tags = [ ...(archive.tags || []), ...(archive.volumeTags || []) ].map((tag) => ({
+      id: tag.id || tag.slug,
+      slug: tag.slug,
+      name: tag.name,
+      url: tag.url || `?volume=${encodeURIComponent(tag.slug)}`
+    }))
+
+    return { posts, tags, authors: [] }
+  }
+
+  const [ postsData, tagsData, authorsData ] = await Promise.all([
+    fetchJson(apiEndpoint("search-index/posts/")),
+    fetchJson(apiEndpoint("search-index/tags/")),
+    fetchJson(apiEndpoint("search-index/authors/"))
+  ])
+
+  return {
+    posts: postsData.posts || [],
+    tags: tagsData.tags || [],
+    authors: authorsData.authors || []
+  }
+}
+
 export async function fetchPostBySlug(slug) {
   const archive = staticArchive()
 
