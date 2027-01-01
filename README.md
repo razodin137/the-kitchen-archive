@@ -28,7 +28,7 @@ The theme is not an editorial reinterpretation of a recipe site. It keeps the ar
 - A recipe hero capped at 40% of the viewport height, followed by a 1fr / 2fr Ingredients + Preparation grid.
 - Original Search and Full Index overlays, including the italic 3rem search field and slide-up results.
 
-There is no footer, subscribe CTA, off-canvas menu, tab counts, reading-time metadata or dark theme. The page stays the artifact's warm light paper.
+The archive shell is exactly one viewport tall; scrolling past the end of the recipe box moves the page down to a small site footer. There is no subscribe CTA, off-canvas menu, tab counts, reading-time metadata or dark theme. The page stays the artifact's warm light paper.
 
 ## Features
 
@@ -97,7 +97,7 @@ Accepted preparation headings are `Preparation`, `Method`, `Directions` and `Ins
 
 ```text
 the-kitchen-archive/        Ghost 6 theme source + packaged theme README and screenshots
-  default.hbs               header, Search/Index modals, body, bundled script
+  default.hbs               shell (header, Search/Index modals, body), site footer, bundled script
   index.hbs                 archive homepage
   post.hbs                  recipe page inside the archive shell
   tag.hbs                   chapter view inside the archive shell
@@ -106,7 +106,7 @@ the-kitchen-archive/        Ghost 6 theme source + packaged theme README and scr
   error.hbs                 error page inside the paper viewport
   partials/                 tabs, marquee, modals and server-rendered recipe skeleton
   assets/css/screen.css     the artifact-faithful stylesheet
-  assets/js/                api, render, recipe, search, archive, index modules
+  assets/js/                api, render, recipe, search, archive, shell, index modules
   assets/built/             compiled CSS bundle, fonts, font licenses and index.js
   screenshots/              README preview images
 docs/                       generated GitHub Pages static demo
@@ -133,7 +133,7 @@ npx --yes gscan@6.8.0 the-kitchen-archive
 
 When editing `the-kitchen-archive/assets/css/screen.css`, bump the `?v=` query on the import in `the-kitchen-archive/assets/built/screen.css`. When editing any JS module, rerun `node bin/bundle.mjs` and bump the script/stylesheet versions in `the-kitchen-archive/default.hbs`.
 
-Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → index`.
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → shell → index`.
 
 ## Checks
 

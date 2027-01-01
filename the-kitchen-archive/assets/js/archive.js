@@ -218,6 +218,7 @@ export function initArchive() {
 
       viewport.append(article)
       viewport.scrollTop = 0
+      window.scrollTo(0, 0)
     }, LOAD_DELAY)
   }
 

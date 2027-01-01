@@ -24,17 +24,30 @@
   box-sizing: border-box;
 }
 
+/* The page only moves to reach the footer; the frame keeps clean window edges. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
 body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text-main);
+  background-color: var(--bg-color);
+}
+
+/* The archive shell stays one viewport tall; the page below it holds the footer. */
+.shell {
   display: flex;
   flex-direction: column;
   gap: 0;
   height: 100vh;
   padding: 40px;
-  margin: 0;
   overflow: hidden;
-  font-family: var(--font-body);
-  color: var(--text-main);
-  background-color: var(--bg-color);
   transition: padding-top 0.28s var(--ease-smooth);
 }
 
@@ -550,8 +563,69 @@ ul.ing-list li {
   max-width: 100%;
 }
 
+/* --- SITE FOOTER --- */
+.site-footer {
+  padding: 0 40px 40px;
+  background: var(--bg-color);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-top: 30px;
+  border-top: var(--border);
+}
+
+.footer-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.site-footer .brand-group .footer-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-note {
+  flex: 1 1 260px;
+  max-width: 460px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.site-footer .footer-note p {
+  margin: 0 0 8px;
+}
+
+.footer-credit {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.site-footer .footer-note .footer-credit a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.site-footer .footer-note .footer-credit a:hover {
+  text-decoration: underline;
+}
+
+.footer-controls {
+  padding-top: 0;
+}
+
 /* --- READING MODE: fold the chrome, keep the marquee --- */
-body.is-reading {
+body.is-reading .shell {
   padding-top: 15px;
 }
 
@@ -566,7 +640,7 @@ body.is-reading nav.category-tabs {
 
 /* RESPONSIVE */
 @media (max-width: 800px) {
-  body {
+  .shell {
     padding: 15px;
   }
 
@@ -597,7 +671,11 @@ body.is-reading nav.category-tabs {
     gap: 20px;
   }
 
-  body.is-reading {
+  .site-footer {
+    padding: 0 15px 30px;
+  }
+
+  body.is-reading .shell {
     padding-top: 10px;
   }
 }
@@ -622,16 +700,20 @@ body.is-reading nav.category-tabs {
 
 @media print {
   body {
+    background: #fff;
+  }
+
+  .shell {
     height: auto;
     padding: 0;
     overflow: visible;
-    background: #fff;
   }
 
   header,
   nav.category-tabs,
   .marquee-container,
-  .modal-overlay {
+  .modal-overlay,
+  .site-footer {
     display: none;
   }
 

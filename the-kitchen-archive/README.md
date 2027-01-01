@@ -19,7 +19,7 @@ A Ghost 6 theme that ports the Kitchen Archive recipe-book artifact into a Ghost
 - **One Ghost post body, two columns.** Recipe posts use two headings — `Ingredients` (a bulleted list) then `Preparation` (paragraphs). The theme splits them into the artifact's Ingredients and Preparation columns. Accepted heading aliases: `Ingredient`; `Method`, `Directions`, `Instructions`.
 - **Direct pages match the archive.** `/<slug>/` renders the same header, tabs, marquee and paper viewport with that recipe already open. `/tag/<slug>/` renders the same shell with that category active and the empty viewport state.
 - **Search and Index.** The Search modal filters by recipe name, ingredient, tasting note or category. Index lists every recipe in a flat list, with the artifact's `Category // Tasting note` meta. Both use Ghost's Content API, so they work on every page. `/` or `⌘K` opens Search, `Esc` closes it.
-- **No extra chrome.** No footer, subscribe CTA, off-canvas menu, cards, dates, authors, reading times or dark-mode re-theme. The page is the artifact's warm light paper, always.
+- **No extra chrome.** No subscribe CTA, off-canvas menu, cards, dates, authors, reading times or dark-mode re-theme. Past the end of the recipe box the page scrolls to a small colophon footer; inside the box every scroll stays within the paper viewport.
 - **Self-hosted fonts.** Playfair Display and Lora live in `assets/built/` with their OFL licenses. Small meta text uses the artifact's `Courier New` stack.
 
 ## Install
@@ -53,7 +53,7 @@ The homepage starts on the empty-state line, `Select a recipe from the menu abov
 ## Theme layout
 
 ```
-default.hbs                 shell: header, search/index modals, body, bundled script
+default.hbs                 shell (header, search/index modals, body), site footer, bundled script
 index.hbs                   archive homepage
 post.hbs                    recipe page with archive tabs + marquee
 tag.hbs                     chapter view with archive tabs + marquee
@@ -67,7 +67,7 @@ partials/
   modals.hbs                Search and Full Index overlays
   recipe.hbs                server-rendered recipe skeleton
 assets/css/screen.css       artifact-faithful styles
-assets/js/                  api, render, recipe, search, archive, index (ES modules)
+assets/js/                  api, render, recipe, search, archive, shell, index (ES modules)
 assets/built/               screen.css (@import bundle), fonts.css, woff2,
                             OFL licenses, index.js (bundled classic script)
 bin/ (repo root)            bundle.mjs + package-theme.sh
@@ -93,7 +93,7 @@ node bin/bundle.mjs
 # then edit default.hbs: src="{{asset "built/index.js"}}?v=N"
 ```
 
-Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → index`.
+Bundle order is fixed in `bin/bundle.mjs`: `api → render → recipe → search → archive → shell → index`.
 
 ## Package the theme
 
